@@ -113,6 +113,8 @@ If the agent launches `archcore mcp` from a fixed directory you can't change (e.
 
 See [Pointing the server at a project root](/guides/connect-your-agent/#pointing-the-server-at-a-project-root) for the full config example.
 
+Since CLI v0.15.6 a session opened in a subdirectory of a project serves that project: the server takes the nearest directory at or above the session folder that holds `.archcore/`, and a store above the folder counts only when it holds `.archcore/settings.json`. Each tool response names the root it used in its `project` field.
+
 When the root is not pinned with `--project` or `ARCHCORE_PROJECT_ROOT`, the server follows the working directory the client reports (see [Following the session's working directory](/guides/connect-your-agent/#following-the-sessions-working-directory)). When the server refuses a reported directory, it keeps the current root and writes one line to stderr per distinct reason: the directory holds no `.archcore/`, it sits inside a plugin install cache, or a global source declared there is misconfigured. A declared global that is only missing from disk does not block the switch. The tool call itself still succeeds.
 
 If you haven't initialized the project yet:
@@ -262,7 +264,7 @@ If your `settings.json` declares a [global source](/cli/configuration/#global-so
 global source "company-standards" not found at "../company-standards/.archcore" — starting without it
 ```
 
-**Fix:** Clone or vendor the source so the `path` resolves, or remove the entry from `globals` if you no longer need it. For a source that ships with the repo, [vendor it in-tree](/cli/configuration/#vendoring-a-global-in-tree) under `.archcore/global/`. A source that exists but is unreadable, not a directory, a duplicate path, or the project's own `.archcore/` still aborts startup with `— fix .archcore/settings.json before starting the MCP server`.
+**Fix:** Clone the source so the `path` resolves, or remove the entry from `globals` if you no longer need it. A source cannot live inside your own `.archcore/`; see [A source inside your own .archcore](/cli/configuration/#vendoring-a-global-in-tree). A source that exists but is unreadable, not a directory, a duplicate path, or the project's own `.archcore/` still aborts startup with `— fix .archcore/settings.json before starting the MCP server`.
 
 The message `invalid .archcore/settings.json: …` means the file itself is malformed. The server aborts rather than start with globals silently dropped. Run `archcore doctor` to see the exact parse or validation error.
 
@@ -290,9 +292,11 @@ Or register a project-level server with `archcore init --agent <agent> --project
 
 ### "Cannot update a read-only global source document"
 
-**What you see:** A write tool (`create_document`, `update_document`, `remove_document`) or `add_relation` is rejected because the target is a global document.
+CLI v0.15.0 and later never return this message: no global source is read-only. A write to a source document now goes through the source's own project.
 
-This is working as intended: globals are read-only and are never relation endpoints. Make the change upstream in the source repository, and link **local → local** documents instead of linking to a global. See [Read-only everywhere](/cli/configuration/#read-only-everywhere).
+**What you see now:** a write through a source row's `../` path fails with `path belongs to another project: pass that project's absolute root as project, and the document path relative to it, starting with .archcore/`.
+
+**Fix:** call the write tool with `project` set to the row's `source_root` and the document path under `.archcore/`. A relation stays inside one project, so link local documents to local documents. See [Reading and writing a source](/cli/configuration/#read-only-everywhere).
 
 ## Context appears twice
 

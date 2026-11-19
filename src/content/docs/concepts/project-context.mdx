@@ -101,11 +101,11 @@ The engine stores these connections; it does not resolve the dispute or move con
 
 ## Global sources
 
-A global source exposes another context directory as read-only project context. For example, a team can share standards across repositories while each repository keeps its own decisions locally.
+A global source is another project's context directory that a read of your project also covers. For example, a team can share standards across repositories while each repository keeps its own decisions locally.
 
-Local documents take precedence when they cover the same topic. Each returned document identifies its source, so the agent can distinguish shared defaults from local context. Writes and relations remain local.
+Local documents take precedence when they cover the same topic. Each returned document identifies its source, so the agent can distinguish shared defaults from local context. A write to a source document goes through the source's own project, and a relation stays inside one project.
 
-Global sources are explicitly configured and non-transitive: the project loads its direct sources rather than recursively loading their globals. [Configure global sources](/cli/configuration/#global-sources) covers paths, vendoring, and startup failures.
+Global sources are explicitly configured and non-transitive: the project loads its direct sources rather than recursively loading their globals. [Configure global sources](/cli/configuration/#global-sources) covers paths, writes, and startup failures.
 
 ## Next steps
 

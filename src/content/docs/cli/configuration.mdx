@@ -32,7 +32,7 @@ Archcore stores configuration in `.archcore/settings.json`. `archcore init` crea
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `language` | string | No | Language code for document content |
-| `globals` | array | No | Read-only external knowledge bases to mount. See [Global sources](#global-sources) |
+| `globals` | array | No | Other projects' `.archcore/` directories to read with this project. See [Global sources](#global-sources) |
 | `codeAlignment` | object | No | Tunes the pre-write code-alignment advisory. See [Code alignment](#code-alignment) |
 
 <span id="sync-types"></span>
@@ -43,7 +43,7 @@ Cloud and on-prem sync are not available. Keep the generated `"sync": "none"` se
 
 ## Shared context settings
 
-The `globals` array mounts other `.archcore/` knowledge bases into your project as read-only sources: company standards, platform conventions, or a monorepo root.
+The `globals` array declares other projects' `.archcore/` directories that a read of your project also covers: company standards, platform conventions, or a monorepo root.
 
 ```json
 {
@@ -57,11 +57,11 @@ The `globals` array mounts other `.archcore/` knowledge bases into your project 
 | Field | Required | Description |
 |-------|----------|-------------|
 | `id` | Yes | Stable identifier; becomes the document `source_id`. Lowercase alphanumeric with hyphens (`^[a-z0-9][a-z0-9-]*$`), not the reserved value `local`, unique within the array |
-| `path` | Yes | Points at the global's `.archcore` directory. Relative (including `../`), absolute, or in-tree under `.archcore/global/` |
+| `path` | Yes | Points at the source's `.archcore` directory, outside your own `.archcore/`. Relative (including `../`) or absolute |
 
-A declared global whose directory is absent is skipped with a warning; the MCP server starts and serves the local documents. A global that is unreadable, not a directory, or misconfigured aborts startup. Globals are read-only everywhere outside the MCP read tools, and local documents take precedence over a same-topic global. An older `settings.json` that still carries a per-entry `"required"` key keeps working; the key is accepted and ignored.
+A declared global whose directory is absent is skipped with a warning; the MCP server starts and serves the local documents. A global that is unreadable, not a directory, or misconfigured aborts startup. A write to a source document goes through the source's own project, and local documents take precedence over a same-topic global. An older `settings.json` that still carries a per-entry `"required"` key keeps working; the key is accepted and ignored.
 
-See [Global sources](/cli/configuration/#global-sources) for the full model, vendoring, and the monorepo-root pattern.
+See [Global sources](/cli/configuration/#global-sources) for the full model, writes, and the monorepo-root pattern.
 
 ## Code alignment
 
@@ -150,7 +150,7 @@ archcore config set language en
 
 ## Global sources
 
-Declare shared context directories in `globals`. The [project context model](/concepts/project-context/#global-sources) explains local precedence and read-only access.
+Declare shared context directories in `globals`. The [project context model](/concepts/project-context/#global-sources) explains local precedence.
 
 ### Declaring a global
 
@@ -168,7 +168,7 @@ Add a `globals` array to the consuming project's `.archcore/settings.json`. Each
 | Field | Required | Description |
 |-------|----------|-------------|
 | `id` | Yes | Stable identifier. Becomes the `source_id` on every document from this source. Must match `^[a-z0-9][a-z0-9-]*$`, must not be the reserved value `local`, and must be unique across the array. |
-| `path` | Yes | Points at the global's **`.archcore` directory** (not the project root). May be relative (including `../` for siblings and parents), absolute, or in-tree under the reserved `.archcore/global/` directory. |
+| `path` | Yes | Points at the global's **`.archcore` directory** (not the project root). May be relative (including `../` for siblings and parents) or absolute. It must not resolve inside your own `.archcore/`. |
 
 Rules of thumb:
 
@@ -215,7 +215,7 @@ Four states are fatal. Each one aborts startup and the document scan with a mess
 | ----------- | ------- |
 | Not a directory | `global source "<id>" at "<path>" is not a directory` |
 | Unreadable | `global source "<id>" at "<path>" is not readable` |
-| Self-overlap | `global source "<id>" at "<path>" resolves to the project's own .archcore` |
+| Self-overlap | `global source "<id>" at "<path>" overlaps the project's own .archcore: move the source to a directory outside it that holds its own .archcore/, and point path at that .archcore` |
 | Duplicate path | `global source "<id>" at "<path>" duplicates an earlier source's path` |
 
 At startup each fatal message ends with `— fix .archcore/settings.json before starting the MCP server`. Unreadable covers a subdirectory the document walk cannot enter, not only the top level. A typo in `path` therefore reads as a missing source and produces a warning, not a startup failure; check the `GLOBALS` block or `archcore status` when a global you expect is absent.
@@ -235,91 +235,59 @@ The non-server surfaces never block your session, so they degrade instead of fai
 - **The session-start hook** discloses every declared source in a [`GLOBALS` block](/guides/connect-your-agent/#the-globals-block): the agent sees that the source exists, how many documents it holds, and its top-level directories, with no global content injected. On any fatal state the hook falls back to a local-only context summary and renders the source's warning inside the block, so your local documents are never dropped. An empty source warns there too; an invalid `settings.json` warns on its own and suppresses the block.
 - **`archcore status`** reports a fatal source as a visible failure (counted as an issue, non-zero exit) and an empty source as a warning, while still running its structural local-file checks.
 
-### Read-only everywhere
+<span id="read-only-everywhere"></span>
 
-A mounted global is a read-only context surface. Two surfaces expose it: the MCP read tools (`list_documents`, `get_document`, `search_documents`) and the [pre-write code-alignment injection](/guides/connect-your-agent/#code-alignment-injection), which marks every global document `[global]`. Every other surface refuses it.
+### Reading and writing a source
 
-Every global document carries source annotation on read:
+A declared source is a read policy. A read of your project also covers every source it declares. A write to a source document goes through the source's own project: the agent passes `project` set to the source's root, and the MCP server writes there like in any other project. Since CLI v0.15.0 no source is read-only.
 
-| Field | Value on a global | Value on a local |
-|-------|-------------------|------------------|
+Two surfaces show source documents: the MCP read tools (`list_documents`, `get_document`, `search_documents`) and the [pre-write code-alignment injection](/guides/connect-your-agent/#code-alignment-injection), which marks every source document `[global]`. Every document row carries its source:
+
+| Field | Value on a source document | Value on a local document |
+|-------|----------------------------|---------------------------|
 | `source_id` | the declared `id` (e.g. `company-standards`) | `local` |
 | `source_kind` | `global` | `local` |
-| `read_only` | `true` | _(omitted)_ |
-| `global` | `true` | _(omitted)_ |
+| `source_root` | absolute root of the source project | _(omitted)_ |
+
+Each successful response also carries `project`, the root the call used, and `source`, which names that project as your session sees it: `local`, a declared `id`, or nothing for an undeclared project. `source` describes the call, not its rows, so a search from your project reads `"source": "local"` even when every row comes from a source. Rows carry no `read_only` or `global` field.
 
 A read can be scoped to one source: `list_documents` and `search_documents` both take a `source` parameter accepting `local`, `global`, or a declared source id.
 
-`search_documents` matches on words rather than on an exact substring, so an approximate query still reaches a global whose author phrased the title differently. It returns a `coverage` map naming each searched source and the number of documents scanned in it, which makes an empty result a verified absence rather than an unsearched corpus. `list_documents` returns `by_source` counts and interleaves sources on the page, so a large local corpus cannot evict a mounted global from the first page. The [MCP tools reference](/reference/mcp-tools/) carries the full parameter tables.
+`search_documents` matches on words rather than on an exact substring, so an approximate query still reaches a source whose author phrased the title differently. It returns a `coverage` map naming each searched source and the number of documents scanned in it, which makes an empty result a verified absence rather than an unsearched corpus. `list_documents` returns `by_source` counts and interleaves sources on the page, so a large local corpus cannot evict a source from the first page. The [MCP tools reference](/reference/mcp-tools/) carries the full parameter tables.
 
-Outside those read surfaces:
+A source document has one write address: `project` set to its `source_root`, and its path under `.archcore/`. Other forms fail:
 
-- **Not writable through MCP.** `create_document` rejects a target under a declared global with `cannot create document in a read-only global source`; `update_document` and `remove_document` reject with `cannot update a read-only global source document` and `cannot remove a read-only global source document`. Those messages fire on in-tree paths. A write addressed at an external global (a `../` sibling or an absolute path) fails earlier with `invalid path: must start with ".archcore/"`, because the write tools cannot address a path outside `.archcore/` at all (see the [vendoring tip](#vendoring-a-global-in-tree)).
-- **Not writable from the editor.** The `PreToolUse` [write guard](/guides/connect-your-agent/#the-write-guard) refuses a direct editor write to a document inside a global, including a document inside an external global that the MCP tools cannot address.
-- **Not a relation endpoint.** `add_relation` and, since CLI v0.8.3, `remove_relation` refuse an edge whose source **or** target is a global, in either direction. Relations connect local documents only.
-- **Fail closed.** When `settings.json` is present but cannot be read, the write and relation tools reject with `cannot verify global sources: settings.json is unreadable` rather than proceed.
-- **Absent from CLI surfaces.** `archcore status` (tag hygiene, counts) and the session-start recap blocks operate on local documents only, and the `GLOBALS` block reports per-source counts rather than any global document. A consumer cannot fix an upstream global's tags and is not responsible for them.
+- A write through the row path, which starts with `../`, fails with `path belongs to another project: pass that project's absolute root as project, and the document path relative to it, starting with .archcore/`. For a declared source the message also names the source id.
+- The `PreToolUse` [write guard](/guides/connect-your-agent/#the-write-guard) denies a direct editor write to any project's `.archcore/` document and names that project's root as `project`.
+- A relation stays inside one project. `add_relation` and `remove_relation` refuse endpoints from two projects with `source and target must belong to one project: a relation stays inside one project; pass project to choose it`.
+- `archcore status` and the session-start recap blocks count local documents only. The `GLOBALS` block reports per-source counts.
 
-To record that a local document follows a global rule, link **local → local** documents and treat the global as background context. Do not link to the global, and do not fix it in your project. Corrections belong upstream in the source repository.
+The MCP server asks nothing before a write to a source. The response field `source` and the git diff in the source repository show that the write happened. When a request does not name the target, the Archcore plugin asks whether the change is local or goes to the source.
 
 ### Local overrides global
 
-When a local document and a global one cover the same topic, the **local document is authoritative** for your project. The concrete trigger is a shared slug: when a local `error-handling.rule.md` and a company-wide `error-handling.rule.md` share that slug, the agent applies the local document as the effective rule and treats the global one as background. Global sources are organization-wide defaults, and the local project refines or overrides them.
+When a local document and a source document cover the same topic, the **local document is authoritative** for your project. The concrete trigger is a shared slug: when a local `error-handling.rule.md` and a company-wide `error-handling.rule.md` share that slug, the agent applies the local document as the effective rule and treats the source document as background. Sources are organization-wide defaults, and the local project refines or overrides them.
 
-The scan surfaces **both** documents and never drops the global. Precedence is a reading convention your agent applies by inspecting `source_kind`, `source_id`, and `read_only` on each result; the agent never infers authority from a path or a title. The server performs no deduplication, so the lineage stays visible: the agent sees that a local override exists, applies it, and still has the general default for context. Every write targets a local document.
+The scan returns **both** documents and never drops the source one. Precedence is a reading convention: the agent reads `source_kind` and `source_id` on each row and never infers authority from a path or a title. The server performs no deduplication, so the lineage stays visible.
 
-### Vendoring a global in-tree
+<span id="vendoring-a-global-in-tree"></span>
+<span id="1-place-the-content-under-archcoreglobalid"></span>
+<span id="2-point-path-at-the-directory-that-contains-the-documents"></span>
+<span id="3-declare-it"></span>
 
-Instead of pointing at a sibling repo, you can vendor the global content **inside** your project under the reserved `.archcore/global/` directory. The local document scan skips any directory named `global` at any depth, so vendored content is invisible until you declare it.
+### A source inside your own .archcore
 
-This is the most self-contained distribution form. It assumes nothing about clone layout, and it yields the clean read-only write message.
+CLI v0.15.0 removed in-tree sources. The reserved `.archcore/global/` directory is gone, and a `path` that resolves to your project's own `.archcore/`, to a directory inside it, or to one of its parents stops the MCP server at startup:
 
-:::caution
-Never name a **local** document directory `global`. The local scan skips any directory named `global` at any depth, so documents under one silently disappear from the corpus. When a local document folder seems to have disappeared, that name is the usual cause; rename the directory.
-:::
-
-### 1. Place the content under `.archcore/global/<id>`
-
-Pick a distribution mechanism:
-
-```bash
-# Committed vendored copy — reproducible, travels with the repo
-git clone <global-repo-url> .archcore/global/company
-rm -rf .archcore/global/company/.git
-git add .archcore/global/company && git commit -m "vendor company global"
-
-# …or a git submodule, pinned to a ref
-git submodule add <global-repo-url> .archcore/global/company
-
-# …or gitignore + clone on setup (a missing clone fails the server fast)
-echo ".archcore/global/" >> .gitignore
+```text
+global source "company" at ".archcore/global/company" overlaps the project's own .archcore: move the source to a directory outside it that holds its own .archcore/, and point path at that .archcore
 ```
 
-### 2. Point `path` at the directory that contains the documents
-
-- Cloned a whole repo (it has its own `.archcore/`): `path: ".archcore/global/company/.archcore"`.
-- Vendored only the document tree (`knowledge/` directly under the folder): `path: ".archcore/global/company"`.
-
-When the documents do not appear after declaring, `path` points at the wrong level: it must reach the directory whose subtree holds the `*.type.md` files, often `…/.archcore` after cloning a whole repository.
-
-### 3. Declare it
-
-```json
-{
-  "sync": "none",
-  "globals": [ { "id": "company", "path": ".archcore/global/company" } ]
-}
-```
-
-An in-tree global vendored under a folder **not** named `global`, such as `.archcore/globals/<id>`, is de-duplicated by the scan: it appears exactly once, as a read-only global, never also as a writable local. The reserved `.archcore/global/` layout stays the recommended, self-documenting one.
-
-:::tip
-In-tree vendoring produces the clearer write-path error. A write attempt on a vendored global returns the clean `cannot update a read-only global source document`, whereas a `../` sibling fails writes with `invalid path: must start with ".archcore/"` (a cosmetic difference in the write-path message; reads succeed for both). Vendored copies and submodules are snapshots: re-clone or `git submodule update` to pull upstream changes. An automated refresh command is planned but not implemented.
-:::
+To migrate, move the content to a directory outside your `.archcore/` that holds its own `.archcore/`, for example a sibling clone or a git submodule at the repository root, and point `path` at that `.archcore`. Vendored copies and submodules are snapshots: re-clone or run `git submodule update` to pull upstream changes.
 
 ### Monorepo root as a global
 
-A monorepo's root `.archcore/` and a sub-app's `.archcore/` collapse into the same mechanism. The root is local-to-itself and a global to any sub-app that references it:
+A monorepo's root `.archcore/` and a sub-app's `.archcore/` use the same mechanism. The root is a local project for itself and a source for any sub-app that declares it:
 
 ```json
 // apps/web/.archcore/settings.json
@@ -329,13 +297,13 @@ A monorepo's root `.archcore/` and a sub-app's `.archcore/` collapse into the sa
 }
 ```
 
-The web app's agent reads the root's shared conventions read-only, while each app keeps its own writable `.archcore/`.
+The web app's agent reads the root's shared conventions with its own documents. A change to a root document goes through `project` set to the repository root.
 
 ### Constraints
 
-- **One writable primary per server.** Writing two independent local projects in one session is not supported; exactly one primary is writable.
-- **Transitive globals are not followed.** The server reads the primary's `globals` only and ignores a global's own `globals`.
-- **Distribution is manual for now.** Getting the source onto disk (clone / submodule / vendor) is your responsibility. An automated refresh command and lockfiles are planned, with no accepted approach yet.
+- **Transitive globals are not followed.** The server reads the call root's `globals` only and ignores a source's own `globals`.
+- **No relation crosses projects.** Link local documents to local documents and treat source documents as background context.
+- **Distribution is manual.** Getting the source onto disk (clone or submodule) is your responsibility. An automated refresh command and lockfiles are planned, with no accepted approach yet.
 
 
 ## Installation settings

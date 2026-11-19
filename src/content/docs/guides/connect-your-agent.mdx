@@ -37,7 +37,7 @@ The Archcore CLI runs the local MCP server as `archcore mcp`. Your agent launche
 
 Replace the path with the repository you want to serve. Your host can use a different configuration shape; the executable, arguments, and stdio transport remain the connection inputs.
 
-The project root resolves in this order: `--project`, `ARCHCORE_PROJECT_ROOT`, then the working directory. An explicit flag or environment value pins the root for the server's lifetime. Without either, the server can follow valid client-reported roots. See [root diagnostics](/guides/troubleshooting/#wrong-working-directory).
+The project root resolves in this order: `--project`, `ARCHCORE_PROJECT_ROOT`, then the working directory. The server then serves the nearest directory at or above that folder that holds `.archcore/`. An explicit flag or environment value pins the root for the server's lifetime. Without either, the server can follow valid client-reported roots. See [root diagnostics](/guides/troubleshooting/#wrong-working-directory).
 
 An empty repository can connect: the agent can call `init_project` to create `.archcore/`. That tool does not configure the host. The separately gated `install_host_config` tool requires a user-approved host-wiring plan. See the [MCP tools reference](/reference/mcp-tools/).
 
@@ -235,7 +235,7 @@ Refer to MCP server instructions for document types, workflow rules, and usage g
 When `.archcore/settings.json` declares at least one [global source](/cli/configuration/#global-sources), the recap carries a `GLOBALS` block after `BRANCH`, or after `CORPUS` when the branch does not resolve. It tells the agent that a global exists, how large it is, and what it covers:
 
 ```text
-GLOBALS (read-only, query via MCP read tools):
+GLOBALS (read with this project; write a source's documents through its project):
   - archcore — 42 docs (knowledge 40, vision 1, experience 1) · product/ 14, concepts/ 14, architecture/ 7, market/ 4, web/ 3
   ⚠ global source "company" not found at "../company/.archcore" — skipped until it is cloned; local documents are unaffected
   Local documents take precedence over same-topic globals.

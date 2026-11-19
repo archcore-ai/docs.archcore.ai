@@ -5,22 +5,27 @@ description: Parameters, returns, errors, and source scoping for the 10 Archcore
 
 The Archcore MCP server exposes 10 tools that AI agents use to interact with your `.archcore/` documents. An eleventh, [`install_host_config`](#install_host_config), is registered conditionally: `archcore mcp` exposes it, but a server built without a host-wiring executor does not.
 
+## Target project
+
+Every tool takes an optional `project` argument: the absolute path of a project root, the directory that holds `.archcore/`. Omit it to use the session's project. Every successful response ends with `project`, the root the call used, and `source`, which names that project as the session sees it: `local`, a declared global source id, or nothing for an undeclared project. Pass the returned `project` back to address the same project again.
+
+The session's project is the nearest directory at or above the session folder that holds `.archcore/`. A store above the session folder counts only when it holds `.archcore/settings.json`. Without such a store, the read tools still answer, and `list_documents`, `search_documents`, and `list_relations` end the result with `"initialized": false`. The write and relation tools refuse with `this session's folder holds no .archcore/ directory, and no initialized project is above it; ...`. Only `init_project` and `install_host_config` create `.archcore/`.
+
+`project` and a global row's `source_root` are the only absolute paths a response carries. Every other returned path, and every error, is relative to the project root or to `.archcore/`.
+
 ## Source annotation and global sources
 
-When a project declares [global sources](/cli/configuration/#global-sources), the read tools (`list_documents`, `search_documents`, `get_document`) return documents from both the local project and the mounted globals. Every returned document carries source annotation so the agent can tell them apart:
+When a project declares [global sources](/cli/configuration/#global-sources), the read tools (`list_documents`, `search_documents`, `get_document`) return documents from both the local project and the declared sources. Every returned row carries its source:
 
-| Field | Local document | Global document |
+| Field | Local document | Source document |
 | ----- | -------------- | --------------- |
 | `source_id` | `local` | the source's declared `id` |
 | `source_kind` | `local` | `global` |
-| `read_only` | _(omitted)_ | `true` |
-| `global` | _(omitted)_ | `true` |
+| `source_root` | _(omitted)_ | absolute root of the source project |
 
-`list_documents` and `search_documents` both take a `source` parameter that scopes one call to `local`, `global`, or a declared source id. An unknown value fails the call instead of returning an empty page.
+`list_documents` and `search_documents` both take a `source` parameter that scopes one call to `local`, `global`, or a declared source id. An unknown value fails the call instead of returning an empty page. The response-level `source` field names the call's project, not its rows.
 
-Global documents are **read-only**: the write tools (`create_document`, `update_document`, `remove_document`) reject any global path, and `add_relation` refuses an edge that touches a global on either endpoint. When a local document and a global cover the same topic, the agent treats the local one as authoritative when reading them. Search ranking carries no source weight. A global document's effective modification time is treated as zero, so when a local document and a global tie on score and type priority, the local one ranks first at the modification-time key.
-
-No MCP tool includes an absolute filesystem path in an error or a result. Every returned path is relative to the project root or to `.archcore/`.
+No source is read-only. To change a source document, call the write tool with `project` set to the row's `source_root` and the document path under `.archcore/`. A write through the row path, which starts with `../`, fails with `path belongs to another project: ...` and names the source id. A relation stays inside one project. When a local document and a source document cover the same topic, the agent treats the local one as authoritative. Search ranking carries no source weight. A source document's effective modification time is treated as zero, so when a local document and a source document tie on score and type priority, the local one ranks first.
 
 ## list_documents
 
@@ -51,7 +56,7 @@ List documents with optional filters.
 }
 ```
 
-- `documents`: the page of matches, `[]` when nothing matches. Each row carries `path`, `category`, `type`, `filename`, `slug`, `title`, `status`, `tags`, `mtime`, `source_id`, and `source_kind`, plus `global` and `read_only` only when true. List rows carry no `content`.
+- `documents`: the page of matches, `[]` when nothing matches. Each row carries `path`, `category`, `type`, `filename`, `slug`, `title`, `status`, `tags`, `mtime`, `source_id`, and `source_kind`, plus `source_root` on a source row. List rows carry no `content`.
 - `total`: total number of documents matching the filters, before pagination.
 - `offset`: the offset applied to this page.
 - `returned`: number of documents in `documents` (the page size).
@@ -79,7 +84,7 @@ List documents with optional filters.
       "source_kind": "local"
     },
     {
-      "path": ".archcore/global/company/architecture/error-handling.rule.md",
+      "path": "../company-standards/.archcore/architecture/error-handling.rule.md",
       "category": "knowledge",
       "type": "rule",
       "filename": "error-handling.rule.md",
@@ -90,8 +95,7 @@ List documents with optional filters.
       "mtime": "2026-02-02T11:30:00Z",
       "source_id": "company",
       "source_kind": "global",
-      "global": true,
-      "read_only": true
+      "source_root": "/work/company-standards"
     },
     {
       "path": ".archcore/auth/jwt-strategy.adr.md",
@@ -111,7 +115,9 @@ List documents with optional filters.
   "offset": 0,
   "returned": 3,
   "truncated": true,
-  "by_source": { "local": 130, "company": 12 }
+  "by_source": { "local": 130, "company": 12 },
+  "project": "/work/my-app",
+  "source": "local"
 }
 ```
 
@@ -127,6 +133,7 @@ Search documents by path reference, content words, or metadata. Unlike `list_doc
 
 | Name          | Type     | Required    | Description                                                                                                                  |
 | ------------- | -------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `for_path`    | string   | conditional | One repository file, relative to the project or absolute. Returns the documents that constrain an edit to that file, ranked, then the accepted rules that name no path. Combines with `types`, `status`, and `source` only. An absolute path in another project searches that project. |
 | `path_ref`    | string   | conditional | Path reference to match in document bodies. Matches both `@path` notation and qualified bare paths. Leading `@` is optional. |
 | `content`     | string   | conditional | Case-insensitive word search against title + body. The value is split on whitespace, and `match` decides how many of the words must occur. No stemming, no fuzzy matching. |
 | `match`       | string   | No          | How the words in `content` must match: `all` (default), `any`, or `exact`. Any other value maps to `all`. |
@@ -136,9 +143,9 @@ Search documents by path reference, content words, or metadata. Unlike `list_doc
 | `mtime_after` | string   | No          | Only include documents modified after this time. Accepts RFC3339 timestamps or a positive relative duration in hours or days: `<N>h` or `<N>d`, e.g. `24h`, `30d`, `90d`. Any other unit is rejected. |
 | `sort`        | string   | No          | Result ordering: `relevance` (default) or `mtime`.                                                                           |
 | `mode`        | string   | No          | Output detail: `snippets` (default) returns only matching excerpts; `full` additionally returns each result's complete document `body` (frontmatter stripped), so you can read the matched docs without a follow-up `get_document`. |
-| `limit`       | number   | No          | Maximum number of results. Defaults and caps are mode-dependent: `snippets` → default 50, max 200; `full` → default 3, max 20. Values above the cap are clamped; `0` or omitted maps to the mode default.       |
+| `limit`       | number   | No          | Maximum number of results. Defaults and caps are mode-dependent: `snippets` → default 50, max 200; `full` → default 3, max 20. Values above the cap are clamped; `0` or omitted maps to the mode default. `for_path` ignores `limit` and applies its own caps. |
 
-At least one of `path_ref`, `content`, `types`, or `status` must be provided. Filters combine with AND semantics.
+Without `for_path`, at least one of `path_ref`, `content`, `types`, or `status` must be provided. Filters combine with AND semantics.
 
 **Match modes:**
 
@@ -176,7 +183,7 @@ A single-word query behaves identically under `all` and `exact`.
 Each result has:
 
 - `path`, `title`, `type`, `status`, `mtime`, `tags`: document metadata. A primary document's `path` begins with `.archcore/`; a mounted external global carries its declared relative prefix instead.
-- `source_id`, `source_kind`: always present, plus `global` and `read_only` only when true. See [Source annotation and global sources](#source-annotation-and-global-sources).
+- `source_id`, `source_kind`: always present, plus `source_root` on a source row. See [Source annotation and global sources](#source-annotation-and-global-sources).
 - `matches`: per-match evidence array. Each entry has `kind` (`path_ref_explicit`, `path_ref_mention`, or `content`), `ref` (the matched token — one content word under `all` and `any`, the whole query under `exact`), `specificity` (integer), and `excerpt` (~120-char window). Serialized as `[]` for pure-metadata queries, never `null`.
 - `body`: the complete document body (frontmatter stripped). Included only when `mode: "full"`; omitted in the default `snippets` mode.
 - `incoming_relations`, `outgoing_relations`: manifest edges involving this document. Serialized as `[]` when empty, never `null`.
@@ -253,7 +260,7 @@ Read a document's full content with its relations.
 
 ## create_document
 
-Create a new document. Generates from template if no content is provided. Rejects a target directory under a [global source](/cli/configuration/#global-sources). Globals are read-only.
+Create a new document. Generates from template if no content is provided. To create a document in a [global source](/cli/configuration/#global-sources), pass `project` set to the source's root.
 
 **Parameters:**
 
@@ -286,7 +293,7 @@ Creates: .archcore/database/use-postgres.adr.md
 
 ## update_document
 
-Modify an existing document's title, status, or content. Rejects a path under a [global source](/cli/configuration/#global-sources). Globals are read-only.
+Modify an existing document's title, status, or content. To change a [global source](/cli/configuration/#global-sources) document, pass `project` set to the row's `source_root`.
 
 **Parameters:**
 
@@ -308,7 +315,7 @@ From CLI v0.8.3 the tool preserves frontmatter keys it does not own. A key a per
 
 ## remove_document
 
-Permanently delete a document and all its relations. Rejects a path under a [global source](/cli/configuration/#global-sources). Globals are read-only.
+Permanently delete a document and all its relations. To remove a [global source](/cli/configuration/#global-sources) document, pass `project` set to the row's `source_root`.
 
 **Parameters:**
 
@@ -326,7 +333,7 @@ This is a destructive action. Prefer `update_document` with `status: "rejected"`
 
 ## add_relation
 
-Create a directed relation between two documents. Refuses an edge whose source **or** target is a [global source](/cli/configuration/#global-sources) document, in either direction. Relations connect local documents only. Both paths must name distinct existing documents inside the project; an absolute path or a path outside the project is rejected. The tool changes the manifest only. It does not change a document's status and does not resolve a contradiction.
+Create a directed relation between two documents. Both endpoints must belong to one project; for a [global source](/cli/configuration/#global-sources), pass `project` set to its `source_root`. Endpoints from two projects fail with `source and target must belong to one project: a relation stays inside one project; pass project to choose it`. Both paths must name distinct existing documents inside the project; an absolute path or a path outside the project is rejected. The tool changes the manifest only. It does not change a document's status and does not resolve a contradiction.
 
 **Parameters:**
 
@@ -382,7 +389,7 @@ Since CLI v0.8.3 the tool applies the same endpoint checks as `add_relation`. It
 
 - an absolute path with `relation paths must be relative and within .archcore/`;
 - a path containing `..` with `source path must not contain '..'` or `target path must not contain '..'`;
-- an endpoint inside a declared global source with `cannot remove a relation involving a read-only global source document — relations connect local documents only`;
+- endpoints from two projects with `source and target must belong to one project: a relation stays inside one project; pass project to choose it`;
 - an endpoint that is not a `.md` file with `relation endpoints must be .md document files`.
 
 ---
@@ -403,7 +410,7 @@ List all relations, optionally filtered by document.
 
 ## init_project
 
-Initialize the `.archcore/` knowledge base for the current project. The tool is idempotent: calling it on an already-initialized project preserves the existing settings and returns them.
+Initialize the `.archcore/` knowledge base for the session's project, or for the project that `project` names. The tool is idempotent: calling it on an already-initialized project preserves the existing settings and returns them. From a folder below an initialized project, a call without `project` returns that project with `already_initialized: true` and creates nothing. To create a store in the folder itself, name the folder in `project`.
 
 **Parameters:**
 
@@ -415,7 +422,7 @@ Initialize the `.archcore/` knowledge base for the current project. The tool is 
 
 **Returns:** JSON with `initialized: true`, the resulting `settings` object, and `already_initialized: bool`.
 
-**When agents call this:** the MCP server starts even in repos without `.archcore/`. When `list_documents` reports an empty result on a fresh repo and the user asks to create a document, an agent should call `init_project` once to bootstrap the directory, then proceed. Subsequent calls are no-ops.
+**When agents call this:** the MCP server starts even in repos without `.archcore/`. When `list_documents` returns `"initialized": false` and the user asks to create a document, an agent should call `init_project` once to bootstrap the directory, then proceed. Subsequent calls are no-ops.
 
 This tool creates the `.archcore/` directory and `settings.json` only. It writes no host config (hooks, MCP registration, instructions file). That is [`install_host_config`](#install_host_config)'s job during an explicit setup flow, or `archcore init --agent <id>` from the shell.
 

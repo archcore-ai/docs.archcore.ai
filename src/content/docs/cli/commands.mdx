@@ -84,6 +84,33 @@ When `status` finds orphaned relations, it hints: "Run 'archcore doctor --fix' t
 
 ---
 
+## archcore check
+
+Report, as one JSON object, the claims in `.archcore/` that a lookup can settle. Available since CLI v0.15.7.
+
+```bash
+archcore check [scope...] [--project <path>]
+```
+
+The command reads every local document and reports:
+
+- cited paths that resolve nowhere, and line anchors
+- cited code identifiers and `«quoted»` interface text that no tracked file holds
+- drafts that code cites as its contract
+- citations of missing documents
+- document pairs that share text
+- code blocks that copy a tracked file
+
+A scope is a document or a directory under `.archcore/`. Without a scope, the command checks every local document. The command skips global sources. Each kind of finding holds a fixed maximum number of entries, and `omitted` counts the rest. [`/archcore:review`](/guides/commands/#archcorereview) runs this check first and spends model turns only on claims that need judgment.
+
+**Flags:**
+
+| Flag               | Description                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| `--project <path>` | Project root to check. Defaults to the current directory; env: `ARCHCORE_PROJECT_ROOT`.          |
+
+---
+
 ## archcore doctor
 
 Full health check, with an optional fix pass.
@@ -186,7 +213,7 @@ Coding agents connect to this stdio server and launch it as a subprocess. You do
 | ------------------ | ----------------------------------------------------------- |
 | `--project <path>` | Project root to serve. Overrides the current directory.     |
 
-`archcore mcp` resolves the project root in order: the `--project` flag, then the `ARCHCORE_PROJECT_ROOT` environment variable, then the current working directory. Use `--project` when an agent launches the server from a fixed location instead of the project directory.
+`archcore mcp` resolves the project root in order: the `--project` flag, then the `ARCHCORE_PROJECT_ROOT` environment variable, then the current working directory. Since CLI v0.15.6 the project is the nearest directory at or above the resolved folder that holds `.archcore/`. A store above the folder counts only when it holds `.archcore/settings.json`. Use `--project` when an agent launches the server from a fixed location instead of the project directory.
 
 60 seconds after it starts serving, `archcore mcp` runs one background update attempt on its own goroutine. The attempt writes nothing to stdout and never delays a JSON-RPC response. See [unattended update](#archcore-update) for the conditions that must hold before anything is replaced.
 
@@ -277,7 +304,7 @@ archcore hooks install --agent cursor   # One agent only
 | `--agent <id>`     | Install for a single agent. Not repeatable, so the last value wins.     |
 | `--project <path>` | Project root containing `.archcore/`.                                   |
 
-`archcore hooks` resolves the project root in order: the `--project` flag, then the `ARCHCORE_PROJECT_ROOT` environment variable, then the current working directory.
+`archcore hooks` resolves the project root in order: the `--project` flag, then the `ARCHCORE_PROJECT_ROOT` environment variable, then the current working directory. Since CLI v0.15.6 the project is the nearest directory at or above the resolved folder that holds `.archcore/`. A store above the folder counts only when it holds `.archcore/settings.json`.
 
 Agent selection goes through `--agent`, never a positional argument. A mistyped `archcore hooks install cursor` is rejected instead of falling back to auto-detect.
 
