@@ -53,7 +53,7 @@ Depth limits the proposed coverage; it is not a target number of documents. Revi
 /archcore:plan add CSV export to the reporting API
 ```
 
-Describe the work in free text. The agent reads the request, open drafts, accepted documents, the branch, and the code, then creates only the documents a later reader needs. A small fix needs no documents. A sequenced migration needs a plan. One capability needs a spec and a plan. Several capabilities need a PRD, one spec per capability, and a plan. A traceability obligation adds only the requirement levels it names.
+Describe the work in free text. The agent reads the request, open drafts, accepted documents, the branch, and the code, then creates only the documents a later reader needs. A small fix needs no documents. A sequenced migration needs a plan. One capability needs a spec and a plan. Several capabilities need a PRD, one spec per capability, and a plan. A traceability or compliance obligation goes into the PRD section Constraints and Compliance and a spec per capability.
 
 | You write | The agent produces |
 |---|---|
@@ -61,12 +61,12 @@ Describe the work in free text. The agent reads the request, open drafts, accept
 | `upgrade the HTTP client across three services with a coordinated rollout` | A `plan` |
 | `plan the notifications platform` | A `prd`, one `spec` per capability, and a `plan` |
 | `fix the typo in the onboarding copy` | No document |
-| `I need market research before we plan` | Market, business, and user requirements sources |
-| `we must trace these requirements for the auditor` | The requirement levels the obligation names, from the BRS, StRS, SyRS, and SRS chain |
+| `I need market research before we plan` | A `research` |
+| `we must trace these requirements for the auditor` | A `prd` with a Constraints and Compliance section, and a `spec` per capability |
 | `investigate X before we plan` | A `research` |
 | `compare the alternatives for Y` | An `rnd` |
 
-A first word that is a document type name requests that type; a leading `research` requests the type `research`. Any other first word is part of the topic. The [plugin source](https://github.com/archcore-ai/archcore/tree/main/plugins/archcore/skills/plan) owns the selection rules.
+A first word that is a document type name requests that type; a leading `research` requests the type `research`. Any other first word is part of the topic. A business or user source question beyond one contract goes into the PRD sections Stakeholders and Operational Concept. The plugin no longer generates the [legacy requirement types](/concepts/document-types/#legacy-requirement-types) `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, and `srs`. The [plugin source](https://github.com/archcore-ai/archcore/tree/main/plugins/archcore/skills/plan) owns the selection rules.
 
 The agent asks at most five questions per run, and only about information it could not find in the available sources. Remaining questions wait for the next run. Without arguments, the command resumes an open planning draft or offers what to plan next. Review the resulting plan before choosing whether to implement it.
 

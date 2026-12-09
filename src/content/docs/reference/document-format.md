@@ -3,7 +3,7 @@ title: Document Format
 description: Document filenames, frontmatter, plugin writing conventions, prose profiles, templates, and advisory checks.
 ---
 
-An Archcore document is a Markdown file with YAML frontmatter and a `<slug>.<type>.md` filename. The parser requires `title` and `status`, accepts `tags`, and retains every other frontmatter key without interpreting or validating it. From CLI v0.8.3, `update_document` writes those retained keys back after `title`, `status`, and `tags`, so a key you add by hand survives an update through the MCP tool.
+An Archcore document is a Markdown file with YAML frontmatter and a `<slug>.<type>.md` filename. The parser requires `title` and `status`, accepts `tags`, and retains every other frontmatter key without validating it. One retained key, `surface` on a `spec`, is read by the MCP write tools and the precision checks. From CLI v0.8.3, `update_document` writes those retained keys back after `title`, `status`, and `tags`, so a key you add by hand survives an update through the MCP tool.
 
 ## File naming
 
@@ -56,7 +56,23 @@ Tags must match `^[a-z][a-z0-9_:|-]*$`: lowercase, with hyphens, underscores, co
 
 When tags are absent, the field is omitted from output. Documents without tags parse and work normally.
 
-`tags` is the only optional frontmatter field. The parser interprets exactly three keys: `title`, `status`, and `tags`. Any other key (for example, an arbitrary `meta:` block) is retained as written: Archcore does not interpret or validate it, and `update_document` writes it back after the three owned keys.
+#### surface
+
+A `spec` can carry a `surface` key with one of five values: `behavior`, `interface`, `schema`, `protocol`, or `runtime`. The value names the main surface of the spec and selects its template profile. See [the surface field](/concepts/document-types/#the-surface-field).
+
+```yaml
+---
+title: Webhook Delivery Contract
+status: accepted
+surface: protocol
+---
+```
+
+From CLI v0.16.0, the `surface` parameter of [`create_document`](/reference/mcp-tools/#create_document) and `update_document` writes the key. The parser does not validate it: a spec on disk with an unknown `surface` value is read, listed, and checked without an error.
+
+#### Other keys
+
+The parser interprets exactly three keys: `title`, `status`, and `tags`. Any other key (for example, an arbitrary `meta:` block) is retained as written: the parser does not interpret or validate it, and `update_document` writes it back after the three owned keys. `surface` is such a retained key; the write tools set it and the precision checks read it.
 
 ## Content structure
 
@@ -117,6 +133,8 @@ A successful write does not mean that every writing rule passed. Findings are ad
 
 When you create a document through the [`create_document`](/reference/mcp-tools/#create_document) MCP tool without providing content, Archcore generates a template with all required and recommended sections for that type.
 
+For a `spec` with a `surface` value, the template adds the `###` subsections of that value under `## Surface` and a check map in Conformance. A `spec` without `surface` and the legacy requirement types get the template they had before CLI v0.16.0.
+
 For example, an ADR template includes:
 
 ```markdown
@@ -165,6 +183,8 @@ Every document type carries one of two profiles. The profile decides which check
 | STE | Lines instruct or obligate | `spec`, `rule`, `guide`, `task-type`, `brs`, `strs`, `syrs`, `srs` |
 | ISO | Lines argue or describe | `adr`, `rfc`, `doc`, `evidence`, `scenario`, `prd`, `plan`, `idea`, `rnd`, `research`, `journey`, `cpat`, `mrd`, `brd`, `urd` |
 
+The legacy requirement types keep every check they had before CLI v0.16.0.
+
 Two further tables decide which numbered items a check may read at all.
 
 | Table | Types and sections | What the items are |
@@ -187,6 +207,7 @@ A numbered item outside these sections is prose. In an actor-subject section, a 
 | Cross-document links | The body links other `.archcore/` documents instead of using `add_relation`. Up to 3 are named |
 | Long code block | A code block of 5 or more lines in a type that argues rather than instructs: `adr`, `rfc`, `doc`, `prd`, `idea`, `plan`, `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, and `srs`. Other types are exempt. A `rule`, a `guide`, a `cpat`, and an `evidence` need the literal text, because that text is the artifact |
 | Restatement | A statement survived a move from a linked document nearly word for word. See [Restatement](#restatement) |
+| Journal | A line records history instead of the current state. See [Journal lines](#journal-lines). A `spec` without `surface` is exempt |
 
 The vagueness lexicon covers English (`appropriate`, `robust`, `scalable`, `modern`, `various`, `optimal`, `efficient`, `flexible`, `convenient`, `seamless`, `streamlined`), Russian stems (`оптимальн`, `удобн`, `правильн`, `надёжн`, `надежн`, `гибк`, `современн`, `передов`, `эффективн`, `масштабируем`), and the phrases `best practices`, `as needed`, `world class`, and `cutting edge`.
 
@@ -223,6 +244,29 @@ Modals are matched case-sensitively. A lowercase `must` in prose is not a graded
 | `cpat` | Before or After holds no code block | The section describes the form that changed instead of showing it |
 | `scenario` | Flow without an Anchors line | A `###` subsection under Flows has no line that opens with `Anchors:` |
 | `scenario`, `journey` | Step opens with no actor | A step under Flows or Journeys opens with neither an actor from the Actors table nor `Given`, `When`, `Then`, `And`, or `But`. Skipped when the Actors table is absent |
+
+### Checks for a spec with surface
+
+From CLI v0.16.0, a `spec` that carries a `surface` key receives three more checks. A `spec` without `surface` receives exactly the findings it received before. Code blocks are ignored.
+
+| Finding | Fires when |
+| ------- | ---------- |
+| No Modes and States heading | The `surface` is `runtime` or `protocol`, and `## Surface` has no `### Modes and States` heading |
+| Check map omits a clause | Conformance has a check map, and a Normative Behavior clause `N` or a Failure Behavior clause `FN` is not mapped. The finding names the clause numbers. A Conformance section without a check map is not checked |
+| Quality without a number | A Constraints line names a quality word and holds no digit. The quality words are `latency`, `throughput`, `availability`, `response time`, `memory`, `CPU`, `error rate`, and `uptime` |
+
+A check map is a list under a line that contains `check map`. Each entry maps clause numbers or ranges to a check, for example `- 1–3: TestDelivery` or `- F1–F2: TestRetry`.
+
+### Journal lines
+
+The journal check reports a line that records history, because git already keeps the history and the document states the current truth. It fires on:
+
+- a heading or paragraph that opens with `Revision`, `Редакция`, `Decision of <date>`, or `Решение от <date>`;
+- a heading that is a bare ISO date, such as `## 2026-03-01`;
+- a struck-through list item (`~~…~~`);
+- a number that appears twice in one numbered list whose items do not all share that number. A list numbered `1.` `1.` `1.` is not a journal.
+
+The finding names up to 5 lines. Code blocks are ignored. The check runs from CLI v0.16.0 on every written document except a `spec` without `surface`. On a `plan` update, the journal check is the only precision check that runs.
 
 ### Thresholds
 

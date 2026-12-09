@@ -272,9 +272,12 @@ Create a new document. Generates from template if no content is provided. To cre
 | `status`    | string   | No       | Status: `draft` (default), `accepted`, `rejected` |
 | `content`   | string   | No       | Markdown body. If omitted, generates template     |
 | `directory` | string   | No       | Subdirectory within `.archcore/`                  |
+| `surface`   | string   | No       | `spec` only, from CLI v0.16.0. One of `behavior`, `interface`, `schema`, `protocol`, `runtime`. Written as the [`surface` frontmatter key](/concepts/document-types/#the-surface-field); without `content`, selects the template profile of the value |
 | `tags`      | string[] | No       | Tags for cross-cutting categorization             |
 
-**Returns:** `{path, category, type, title, status}`, plus `tags` when non-empty and `nearby_documents` when present. `nearby_documents` is up to 5 paths of other documents in the same directory, sorted alphabetically. Treat it as a hint only: review each candidate and call `add_relation` when a semantic link exists. Do not link every neighbor by default.
+A legacy requirement type (`mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`) is still created, with the template it had before and a `legacy_type` warning. See [Write warnings](#write-warnings).
+
+**Returns:** `{path, category, type, title, status}`, plus `tags` when non-empty, `surface` when set, `warnings` when any apply, and `nearby_documents` when present. `nearby_documents` is up to 5 paths of other documents in the same directory, sorted alphabetically. Treat it as a hint only: review each candidate and call `add_relation` when a semantic link exists. Do not link every neighbor by default.
 
 **Example:**
 
@@ -304,12 +307,29 @@ Modify an existing document's title, status, or content. To change a [global sou
 | `status`  | string   | No       | New status                                                                               |
 | `content` | string   | No       | New markdown body                                                                        |
 | `tags`    | string[] | No       | New tags (replaces existing). Omit to preserve current tags; pass `[]` to clear all tags |
+| `surface` | string   | No       | `spec` only, from CLI v0.16.0. One of `behavior`, `interface`, `schema`, `protocol`, `runtime`. Sets or replaces the `surface` key and keeps the body |
 
-At least one of `title`, `status`, `content`, or `tags` must be provided.
+At least one of `title`, `status`, `content`, `tags`, or `surface` must be provided.
 
 From CLI v0.8.3 the tool preserves frontmatter keys it does not own. A key a person added by hand next to `title`, `status`, and `tags` survives the update. Earlier versions rebuilt the frontmatter from those three fields and dropped every other key.
 
-**Returns:** `{path, category, type, title, status}`, plus `tags` when non-empty.
+An existing `surface` key is replaced in place. A new one is appended after the other retained keys, which keep their order.
+
+**Returns:** `{path, category, type, title, status}`, plus `tags` when non-empty, `surface` when the spec carries a valid value, and `warnings` when any apply.
+
+### Write warnings
+
+From CLI v0.16.0, `create_document` and `update_document` can return a `warnings` array. Each entry is `{code, message}`. A warning never fails the call. When no warning applies, the response has no `warnings` key. An `update_document` call whose only field is an ignored or invalid `surface` leaves the file unchanged.
+
+| Code | Tool | Returned when |
+| ---- | ---- | ------------- |
+| `missing_surface` | `create_document` | A `spec` is created without `surface`. An invalid value returns `invalid_surface` instead |
+| `legacy_type` | `create_document` | The type is a legacy requirement type. The message names the type for new content: `spec` for `syrs` and `srs`, `prd` for the others |
+| `surface_ignored` | both | `surface` is given for a type other than `spec`. The value is ignored |
+| `invalid_surface` | both | `surface` is not one of the five values. The document is written as if `surface` were absent, and the message lists the five values |
+| `size_cap` | both | The body exceeds the line cap of its type (120 lines for `spec`, `scenario`, and `journey`). The message names the line count and the cap |
+
+The tool schema lists the five `surface` values as an enum, but the server does not validate arguments against the schema. A value outside the five reaches the tool and returns `invalid_surface`.
 
 ---
 

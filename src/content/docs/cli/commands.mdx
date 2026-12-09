@@ -72,6 +72,7 @@ archcore status [--project <path>]
 - Tag hygiene: an invalid tag format is a failure, and a tag used only once is a warning (possible typo)
 - Sync manifest JSON structure
 - Orphaned relations (documents referenced but not on disk)
+- Document count per type (from CLI v0.16.0): one line such as `Documents by type: adr 4, spec 7; no document of type rfc, rule, …`. It counts local documents and names every valid type that has none
 - Global source health: any [fatal state](/cli/configuration/#a-missing-global-is-a-warning-a-broken-one-is-fatal) (not a directory, unreadable, self-overlap, duplicate path) is a failure, a missing or empty source is a warning, and a healthy source prints `global source "<id>" (<N> document(s))`
 
 When `status` finds orphaned relations, it hints: "Run 'archcore doctor --fix' to remove orphaned relations"
@@ -100,6 +101,7 @@ The command reads every local document and reports:
 - citations of missing documents
 - document pairs that share text
 - code blocks that copy a tracked file
+- `finished_plan`: a `draft` plan whose work is done. A plan that tracks numbered `T<n>` tasks with proof lines is finished when every task is proven. From CLI v0.16.0, a legacy plan without that form is finished when every checkbox under `## Tasks` is checked, or when every document that its `## Declared Delta` creates or adds exists both in the working tree and at the merge base, and the merge base holds the same plan
 
 A scope is a document or a directory under `.archcore/`. Without a scope, the command checks every local document. The command skips global sources. Each kind of finding holds a fixed maximum number of entries, and `omitted` counts the rest. [`/archcore:review`](/guides/commands/#archcorereview) runs this check first and spends model turns only on claims that need judgment.
 

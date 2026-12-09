@@ -24,13 +24,8 @@ Need a user path before any spec exists?   → journey
 Need to investigate before deciding?       → rnd
 Need to map a territory with no decision?  → research
 Need to plan implementation tasks?         → plan
-Need market analysis (TAM, competitors)?   → mrd
-Need business justification (ROI, budget)? → brd
-Need user personas and journeys?           → urd
-Need ISO business requirements?            → brs
-Need ISO stakeholder requirements?         → strs
-Need ISO system requirements?              → syrs
-Need ISO software requirements?            → srs
+Need market research?                      → research
+Need traced or compliance requirements?    → prd + spec
 Need to document a repeatable workflow?    → task-type
 Need to record a coding pattern change?    → cpat
 ```
@@ -39,15 +34,19 @@ Need to record a coding pattern change?    → cpat
 When you work with an AI agent, describe what you want to document. The agent picks the type from these same rules, which are embedded in the MCP server instructions.
 :::
 
+The tree leaves out the seven [legacy requirement types](#legacy-requirement-types) (`mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`). They stay valid, but the Archcore plugin no longer generates them.
+
 ---
 
 ## Vision
 
-Where the product and project are heading. Vision documents are organized into three **requirement tracks**. Pick the one that matches your team's complexity and process.
+Where the product and project are heading. The vision category holds 13 types: six that the Archcore plugin generates and seven legacy requirement types that stay valid for existing documents.
 
-### Product track (simple)
+<span id="product-track-simple"></span>
 
-The starting point for most teams. Six types that cover the lifecycle from investigation through implementation.
+### Generated vision types
+
+Six types cover the lifecycle from investigation through implementation: `prd`, `idea`, `journey`, `rnd`, `research`, and `plan`.
 
 #### PRD (Product Requirements Document)
 
@@ -58,6 +57,8 @@ Product requirements with goals, scope, and acceptance criteria.
 | **File extension** | `.prd.md` |
 | **When to use** | Product requirements with goals and acceptance criteria are defined |
 | **Template sections** | Vision, Problem Statement, Goals and Success Metrics, Requirements |
+
+The Archcore plugin can add three optional sections to a `prd`. Stakeholders and Operational Concept hold business and user source questions for a product-scale outcome. Constraints and Compliance holds business constraints and each named compliance obligation, with the `spec` that carries its requirements.
 
 #### Idea
 
@@ -144,9 +145,19 @@ An actionable plan with phased tasks and acceptance criteria.
 | **When to use** | An implementation plan with tasks is formed |
 | **Template sections** | Goal, Tasks (phased), Acceptance Criteria, Dependencies, Notes |
 
-### Sources track (discovery)
+<span id="sources-track-discovery"></span>
 
-Captures where requirements come from: the market, the business, and users. Documents flow naturally from MRD (market landscape) to BRD (business justification) to URD (user needs).
+### Legacy requirement types
+
+The seven requirement types `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, and `srs` are legacy types. They stay among the 23 valid types, so existing documents of these types keep working:
+
+- The MCP read tools, `archcore status`, and `archcore check` read them as before.
+- `update_document` writes them as before, and they keep every [precision check](/reference/document-format/#precision-checks) they had.
+- `create_document` still creates them. From CLI v0.16.0 its response carries a `legacy_type` warning that names the type for new content: `spec` for `syrs` and `srs`, `prd` for the other five.
+
+The Archcore plugin no longer generates these types, and its requirements-cascade track is gone. The plugin creates a legacy type only when a request names the type explicitly, through [`/archcore:document`](/guides/commands/#archcoredocument). [Where requirements go now](#choosing-the-right-requirements-track) lists the types that hold this content instead.
+
+The MRD, BRD, and URD capture where requirements come from: the market, the business, and users.
 
 #### MRD (Market Requirements Document)
 
@@ -178,9 +189,11 @@ User needs captured through personas, journeys, user requirements, usability, an
 | **When to use** | User needs, personas, and journeys need capturing during discovery |
 | **Template sections** | User Personas, User Journeys, User Requirements, Usability Requirements, Acceptance Criteria, References |
 
-### ISO track (decomposition)
+<span id="iso-track-decomposition"></span>
 
-Decomposes requirements through progressively detailed levels, following [ISO/IEC/IEEE 29148:2018](https://www.iso.org/standard/72089.html) on requirements engineering. BRS (why the business needs it) -> StRS (what stakeholders need) -> SyRS (how the system behaves) -> SRS (how the software works).
+### Legacy ISO 29148 types
+
+The BRS, StRS, SyRS, and SRS decompose requirements through progressively detailed levels, following [ISO/IEC/IEEE 29148:2018](https://www.iso.org/standard/72089.html) on requirements engineering. BRS (why the business needs it) -> StRS (what stakeholders need) -> SyRS (how the system behaves) -> SRS (how the software works).
 
 #### BRS (Business Requirements Specification)
 
@@ -226,41 +239,30 @@ Per-function and per-endpoint specifications with a verification matrix.
 | **When to use** | Detailed software requirements need per-function/per-endpoint specification |
 | **Template sections** | Purpose and Scope, Product Perspective, Software Requirements, External Interfaces, Data Requirements, Usability Requirements, Performance, Design Constraints, Software Quality Attributes, Verification Matrix, Traceability |
 
-### Choosing the right requirements track
+<span id="choosing-the-right-requirements-track"></span>
 
-| Track | Documents | Best for |
-|---|---|---|
-| Product (`prd`) | `idea` -> `prd` -> `spec` -> `plan`, with an optional `journey` and `scenario` | Individual features, small teams, rapid prototyping, internal tools |
-| Sources (discovery) | `mrd` -> `brd` -> `urd` | Product teams doing discovery, stakeholder alignment, business analysis |
-| ISO (decomposition) | `brs` -> `strs` -> `syrs` -> `srs` | Regulated systems, multi-team projects, complex distributed systems |
+### Where requirements go now
 
-Default to the Product track; move to Sources or ISO only when the project demands it.
+The Archcore plugin routes requirement content to generated types. [`/archcore:plan`](/guides/commands/#archcoreplan) creates only the documents a request needs.
 
-The Archcore plugin produces these documents through [`/archcore:plan`](/guides/commands/#archcoreplan), which creates only the ones a request actually needs. Describe the work in free text; a market-research request selects the Sources track, and a traceability obligation selects the ISO levels it names. Without the plugin, create the same documents through the MCP tools in the same order.
+| Content | Generated type |
+|---|---|
+| A market fact about the outside world | `research` |
+| A business or user source question beyond one contract | `prd`, sections Stakeholders and Operational Concept |
+| A formal traceability or compliance obligation named in the request or in accepted documents | `prd`, section Constraints and Compliance, and a `spec` with a [`surface`](#the-surface-field) for each capability |
 
-All three tracks can coexist. For example, use the Product track for a small feature while the full ISO track covers a safety-critical subsystem.
+When the `prd` that a spec implements carries Constraints and Compliance, or the request asks to trace requirements, the plugin ends each Normative Behavior and Failure Behavior line of the spec with the `prd` requirement it fulfils, in the form `(<prd slug> R<n>)`. The `implements` relation links the two documents.
+
+Without the plugin, create the same documents through the MCP tools.
 
 ### Sources vs specifications
 
-Sources and specifications have separate purposes:
+This section applies to existing documents of the legacy types.
 
 - **Layer A (sources)**: `mrd`, `brd`, `urd`, and `prd` capture raw requirements from market, business, and user perspectives.
 - **Layer B (specifications)**: `brs`, `strs`, `syrs`, and `srs` formalize what sources capture informally. The `implements` [relation](/concepts/project-context/#relations) connects the two layers.
 
-Formalization runs one way: from source to specification, never the reverse.
-
-PRD is a hybrid. It belongs to the sources layer, but it can substitute for the full ISO cascade. Link a PRD to ISO types with `related`, not `implements`.
-
-:::tip[When types look similar]
-The Sources and ISO tracks overlap in subject matter but differ in formality:
-- **MRD vs PRD**: MRD analyzes the market (TAM/SAM/SOM, competitors, timing) without proposing a solution. PRD proposes a product with requirements and solution overview.
-- **BRD vs PRD**: BRD focuses on business justification (ROI, budget, organizational impact). PRD focuses on product definition (features, user stories, solution).
-- **URD vs PRD**: URD captures user needs via personas and journeys (discovery-oriented). PRD defines product requirements with acceptance criteria (specification-oriented).
-- **BRS vs BRD**: BRS is an ISO specification (formalized structure). BRD is an informal source (business justification, ROI). BRS formalizes what BRD captures.
-- **StRS vs URD**: StRS is an ISO specification (per-class requirements with ConOps). URD is an informal source (personas, journeys). StRS formalizes what URD captures.
-- **SyRS vs SRS**: SyRS defines the whole system boundary. SRS specifies a single component's detailed behavior.
-- **Journey vs URD, scenario vs StRS**: `journey` and `scenario` belong to the Product track beside `prd` and `spec`. URD User Journeys and StRS Operational Scenarios belong to the Sources and ISO tracks. Use the Product-track pair unless your project runs those tracks.
-:::
+Formalization runs one way: from source to specification, never the reverse. Link a `prd` to a legacy ISO document with `related`, not `implements`.
 
 ---
 
@@ -367,6 +369,22 @@ A spec covers one subject and is not a general reference dump. Keep the five con
 | **When to use** | A normative contract with behavior, constraints, and conformance criteria is being formalized |
 | **Template sections** | Purpose & Scope, Surface, Normative Behavior, Constraints & Invariants, Failure Behavior, Conformance |
 
+#### The surface field
+
+A spec can carry a `surface` frontmatter key that names the main surface of its subject. The key takes one of five values, and each value adds its own `###` subsections under `## Surface`. The six `##` sections stay the same for every value.
+
+| `surface` | Subject | `###` subsections under Surface |
+|---|---|---|
+| `behavior` | A feature or flow inside one component | Entry Points, Conditions and Variants |
+| `interface` | A called boundary: API, CLI, library, tool | Operations, Errors, Compatibility and Versioning |
+| `schema` | A stored or exchanged data shape | Entities and Fields, Evolution and Migration |
+| `protocol` | An exchange between two or more parties over time | Parties, Modes and States, Failure Windows |
+| `runtime` | A process, job, or service and how it runs | Configuration, Limits and Health, Modes and States |
+
+The `surface` parameter of [`create_document`](/reference/mcp-tools/#create_document) and `update_document` sets the key from CLI v0.16.0. When `create_document` gets `surface` and no `content`, the CLI writes the template profile of that value: the subsections above, plus a check map in Conformance that maps each clause number to the test or check that proves it. A spec with `surface` also receives [extra precision checks](/reference/document-format/#checks-for-a-spec-with-surface). A spec without `surface` keeps the template and the checks it had before.
+
+The Archcore plugin gives every new spec a `surface`. When two values fit one subject, it takes the first in the order `protocol`, `schema`, `interface`, `runtime`, `behavior`. On a CLI older than v0.16.0, the plugin writes the subsections into the body and omits the key. The plugin does not add `surface` to an existing spec unless you confirm it in the review migration batch.
+
 Write each Normative Behavior item as a numbered requirement in EARS clause order, with one uppercase BCP 14 keyword (MUST, SHOULD, or MAY, defined by RFC 2119 and RFC 8174) per requirement. EARS has four forms:
 
 - Ubiquitous: `The <subject> MUST <response>.`
@@ -417,7 +435,7 @@ invariants, and all failure rules above.
 ```
 
 :::note[Spec vs Doc vs Rule]
-A **spec** defines a normative contract for a specific technical boundary: how a component *must* behave. A **doc** is non-behavioral reference material (registries, glossaries, lookup tables). A **rule** sets a cross-cutting team standard ("Always do X"). If you are documenting how one system works → `spec`. If you are describing what exists → `doc`. If you are prescribing how engineers must act → `rule`. If the document answers "what should we build and why" (user stories, priorities, success metrics) → `prd` or an ISO type, not a spec.
+A **spec** defines a normative contract for a specific technical boundary: how a component *must* behave. A **doc** is non-behavioral reference material (registries, glossaries, lookup tables). A **rule** sets a cross-cutting team standard ("Always do X"). If you are documenting how one system works → `spec`. If you are describing what exists → `doc`. If you are prescribing how engineers must act → `rule`. If the document answers "what should we build and why" (user stories, priorities, success metrics) → `prd`, not a spec.
 :::
 
 ### Scenario
