@@ -429,13 +429,14 @@ After the binary phase, a typed `archcore update` refreshes the Archcore plugin 
 1. The binary carries the official-build marker injected by the release workflow.
 2. The running version is not `dev`.
 3. No CI environment variable is set.
-4. No other process holds the 24-hour claim for this binary path.
-5. The install directory is writable by this process.
-6. The latest version parses and is strictly newer.
+4. `ARCHCORE_NO_AUTO_UPDATE` is unset, empty, or `0`.
+5. No other process holds the 24-hour claim for this binary path.
+6. The install directory is writable by this process.
+7. The latest version parses and is strictly newer.
 
-Refusals at conditions 1 to 3 are silent. The running process keeps executing the image it started with, so the new version takes effect at the next launch: the next session, the next hook invocation, or the next command you type. When a replacement completes, one line goes to stderr, which lands in the host's server log.
+Refusals at conditions 1 to 4 are silent. The running process keeps executing the image it started with, so the new version takes effect at the next launch: the next session, the next hook invocation, or the next command you type. When a replacement completes, one line goes to stderr, which lands in the host's server log.
 
-No environment variable disables unattended update. `DO_NOT_TRACK` and `ARCHCORE_TELEMETRY_OPTOUT` stop telemetry and leave updates working. Making the install directory root-owned is the supported way to stop a machine from updating itself.
+Versions after 0.17.1 read `ARCHCORE_NO_AUTO_UPDATE`. Set it to any value other than `0` in the environment of `archcore mcp` to stop unattended update; a typed `archcore update` still works. `DO_NOT_TRACK` and `ARCHCORE_TELEMETRY_OPTOUT` stop telemetry and leave updates working. To stop a whole machine from updating itself, make the install directory root-owned.
 
 **Telemetry:**
 
