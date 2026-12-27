@@ -395,7 +395,7 @@ Re-running the install script also updates the binary.
 
 The running process keeps executing the image it started with. The new version applies at the next launch. A locally built binary carries no official-build marker and never self-updates, which is the intended behavior.
 
-Versions after 0.17.1 read `ARCHCORE_NO_AUTO_UPDATE`. Set it to any value other than `0` in the environment of `archcore mcp` to stop unattended update; a typed `archcore update` still works. To stop a whole machine from updating itself, make the install directory root-owned. That costs no bandwidth: the refusal happens before any download.
+Versions after 0.17.2 read `ARCHCORE_NO_AUTO_UPDATE`. Set it to any value other than `0` in the environment of `archcore mcp` to stop unattended update; a typed `archcore update` still works. To stop a whole machine from updating itself, make the install directory root-owned. That costs no bandwidth: the refusal happens before any download.
 
 
 ## Offline / pinned CLI
