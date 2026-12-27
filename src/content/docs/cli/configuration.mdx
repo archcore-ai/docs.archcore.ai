@@ -388,13 +388,14 @@ Re-running the install script also updates the binary.
 1. The binary carries the official-build marker from the release workflow.
 2. The running version is not `dev`.
 3. No CI environment variable is set.
-4. No other process holds the 24-hour claim for this binary path.
-5. The install directory is writable.
-6. The latest version parses and is strictly newer.
+4. `ARCHCORE_NO_AUTO_UPDATE` is unset, empty, or `0`.
+5. No other process holds the 24-hour claim for this binary path.
+6. The install directory is writable.
+7. The latest version parses and is strictly newer.
 
 The running process keeps executing the image it started with. The new version applies at the next launch. A locally built binary carries no official-build marker and never self-updates, which is the intended behavior.
 
-No environment variable disables unattended update. Making the install directory root-owned is the supported way to stop a machine from updating itself, and it costs no bandwidth: the refusal happens before any download.
+Versions after 0.17.2 read `ARCHCORE_NO_AUTO_UPDATE`. Set it to any value other than `0` in the environment of `archcore mcp` to stop unattended update; a typed `archcore update` still works. To stop a whole machine from updating itself, make the install directory root-owned. That costs no bandwidth: the refusal happens before any download.
 
 
 ## Offline / pinned CLI
