@@ -288,7 +288,7 @@ Before finalizing a page, verify:
 Revise known violations before returning the text. Do not include the checklist or a writing-quality
 score in the page itself.
 
-<!-- archcore:start --> managed by `archcore init`, block v2 — edit outside these markers
+<!-- archcore:start --> managed by `archcore init`, block v4 — edit outside these markers
 ## Archcore — project context for this repo
 
 `.archcore/` holds this project's recorded context as typed Markdown files,
@@ -303,19 +303,28 @@ Before you change, test, or explain code here, call `search_documents` with `for
    applies to the code you will write. A rule that names no path reaches you this way.
 2. Before you state how this system behaves, search the topic. Cite the document,
    or say that none exists.
-3. If an accepted document conflicts with the task, tell the user before you edit.
+3. If the task would break an accepted rule or decision that the user did not ask to
+   change, ask the user before you edit.
 4. If a search is empty, read `near_misses` and retry with fewer words before you
    conclude that no document exists.
-5. When a decision is made ("we'll use X", "from now on Y"), record it.
-6. When a module, API, or system you touched has no document, offer to capture it.
+5. When the user settles a choice ("we'll use X", "from now on Y") or gives a reason or a
+   limit the code cannot show, record it in the document that owns the subject, or, if
+   later work must follow it, in a new one. A reversed decision gets a new document that
+   supersedes the old one, whose status stays.
+6. When the change the user ordered makes part of a document wrong, accepted or not,
+   correct that part with `update_document` in the same task and keep the status. If the
+   user did not order the new behavior, fix the code, not the document.
+7. Do steps 5 and 6 without asking or offering: the user's order covers them. Name each
+   document you wrote in one line of your reply.
 
 If the Archcore MCP tools are missing or fail to connect, tell the user once, then
 take the file route above. Do not write `.archcore/` files by hand.
 
-A `.archcore/` may also mount read-only **global sources** — shared, org-wide
-context. `list_documents` / `search_documents` surface them alongside local docs,
-tagged `source_kind: "global"`. When present, treat them as defaults a local doc
-can override — never edit or relate to one.
+A `.archcore/` may also declare **global sources** — shared, org-wide context.
+`list_documents` / `search_documents` surface them alongside local docs, tagged
+`source_kind: "global"` with a `source_root`. Treat them as defaults a local doc
+can override. A change to a source reaches every project that declares it: make
+one only when the user asks, with `project` set to its `source_root`.
 
 Skip these steps only for turns this repo would have no opinion on: syntax
 trivia, throwaway snippets, pure mechanics.
