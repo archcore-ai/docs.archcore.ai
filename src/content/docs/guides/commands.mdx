@@ -120,7 +120,7 @@ To file a ready report or one external material:
 
 The URL above is a placeholder: replace it with the material you want to record. A report that ends in a recommendation becomes an `rnd`; a report that covers a scope becomes a `research`; one material becomes an `evidence`. A leading `research` requests the type `research`.
 
-Plugin [VERSION REQUIRED] removed the `/archcore:document` command. Write `/archcore:plan <subject>` instead, or say the same sentence with no command.
+Plugin v0.20.0 removed the `/archcore:document` command. Write `/archcore:plan <subject>` instead, or say the same sentence with no command.
 
 ## Record as you go, without a command
 
@@ -164,7 +164,7 @@ The wording of the request selects a different run:
 | `close out <feature>`, `ship the feature and close it out` | Closes a finished feature: reconciles the recorded plan with the implementation |
 | `capture this repeated change as a pattern` | Records a repeated change as a `cpat` or a `task-type` |
 
-Name a path, tag, topic, or ref to narrow the review. When the scope includes scenarios, closeout reports whether each example was run, confirmed, or unconfirmed, and lists spec clauses that have no example. Document acceptance and permanent removal remain explicit decisions. Review is the only command that removes a document: a completed `plan` at closeout, or a long-stale draft, each after your confirmation.
+Name a path, tag, topic, or ref to narrow the review. When the scope includes scenarios, closeout reports whether each example was run, confirmed, or unconfirmed, and lists spec clauses that have no example. Document acceptance remains an explicit decision. Review removes a finished `plan` without a question when every task and acceptance criterion is fulfilled, git holds the plan's current content, and its Waiting on section, which lists conditions outside the repository, has no open item. A plan with an unfinished task stays. Every other removal waits for your confirmation: a finished plan that git does not hold or that has an open Waiting on item, an abandoned plan, a `journey` that a `spec` and a `scenario` now cover, and a long-stale draft.
 
 <span id="delegation"></span>
 
