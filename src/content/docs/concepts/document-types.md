@@ -9,32 +9,38 @@ The template sections listed below are what the CLI writes into a new document. 
 
 ## Choosing the right type
 
-```
-Need to record a final decision?           → adr
-Need to propose a change for review?       → rfc
-Need to enforce a team standard?           → rule
-Need step-by-step instructions?            → guide
-Need a contract for a boundary or feature? → spec
-Need user flows and examples for a spec?   → scenario
-Need reference/lookup material?            → doc
-Need a record of one external material?    → evidence
-Need to define product requirements?       → prd
-Need to capture an early idea?             → idea
-Need a user path before any spec exists?   → journey
-Need to investigate before deciding?       → rnd
-Need to map a territory with no decision?  → research
-Need to plan implementation tasks?         → plan
-Need market research?                      → research
-Need traced or compliance requirements?    → prd + spec
-Need to document a repeatable workflow?    → task-type
-Need to record a coding pattern change?    → cpat
-```
+The situation selects the document type. The agent picks the type from what happened, on every write path: inside [`/archcore:plan`](/guides/commands/#archcoreplan) and [`/archcore:review`](/guides/commands/#archcorereview), and when you [say a plain sentence with no command](/guides/commands/#record-as-you-go-without-a-command). You do not need to name a type.
 
-:::tip[Let agents choose]
-When you work with an AI agent, describe what you want to document. The agent picks the type from these same rules, which are embedded in the MCP server instructions.
-:::
+| Situation | Type |
+|---|---|
+| A constraint or a choice is settled, and no rejected alternative is named | `rule` |
+| A choice is settled over a named rejected alternative | `adr` |
+| A choice is open: the options stand and the owner has not chosen | `rfc`, not a draft `adr` |
+| A choice waits for a fact that no source holds yet | `rnd`, a short investigation that ends in a recommendation |
+| A claim rests on one external material, and the claim falls if the material is wrong | `evidence` |
+| Others rely on a behavior: a boundary such as an API, a schema, or a protocol, or a feature | `spec` |
+| The work changes a user path that no `spec` covers yet | `journey`, with or without a `prd` |
+| A `spec` needs user flows and concrete examples | `scenario` |
+| A product outcome is wider than one `spec` | `prd` |
+| The work has two or more dependent tasks | `plan` |
+| A reader needs how-to steps | `guide` |
+| A reader needs reference material, such as a table or a glossary | `doc` |
+| A request or an accepted document names a traceability or compliance obligation | `prd` and `spec`, see [where requirements go now](#choosing-the-right-requirements-track) |
 
-The tree leaves out the seven [legacy requirement types](#legacy-requirement-types) (`mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`). They stay valid, but the Archcore plugin no longer generates them.
+The agent writes four types only when you or a command asks for them:
+
+| Type | Content |
+|---|---|
+| `idea` | A concept worth exploring |
+| `research` | An investigation of a territory with no choice pending, such as market research |
+| `task-type` | A recurring task pattern |
+| `cpat` | A code pattern change |
+
+A document type named in the request gives exactly that type. The `create_document` tool description carries these rules, so they apply in every connected agent, with or without the Archcore plugin.
+
+From CLI [VERSION REQUIRED], the agent writes `rfc`, `rnd`, `evidence`, `journey`, `scenario`, and `prd` when the situation calls for them. Earlier versions wrote these six types only on request.
+
+The tables leave out the seven [legacy requirement types](#legacy-requirement-types) (`mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`). They stay valid, but the Archcore plugin no longer generates them.
 
 ---
 
@@ -87,7 +93,7 @@ The status of a `journey` records team agreement:
 - `accepted`: the team agreed this is the wanted interaction
 - `rejected`: the interaction was abandoned
 
-By convention, a `journey` is `related` to its `prd` or `idea`. When a spec for the interaction exists, record the flow as a [`scenario`](#scenario) that `implements` the journey.
+A `journey` needs no `prd`. By convention, a `journey` is `related` to its `prd` or `idea` when one exists. When a spec for the interaction exists, record the flow as a [`scenario`](#scenario) that `implements` the journey.
 
 #### RnD
 
@@ -108,7 +114,7 @@ An `rnd` sits in front of the committing tracks (`rnd` -> `idea`, `rnd` -> `adr`
 A rejected `rnd` is a first-class outcome. Keep it in the repository, because "we investigated and decided not to" stays visible as a record of the dead end. By convention, `prd`/`plan`/`adr` `depends_on` an `rnd`, and an `rfc` may `extend` one; `rnd` never uses [`implements`](/concepts/project-context/#relations).
 
 :::note[RnD vs Idea vs ADR vs RFC]
-An **rnd** investigates an open question and must conclude with a recommendation. Use it for "should we" and "which way." An **idea** proposes a concept worth exploring, the "we could" case. An **adr** records a decision already made; gather evidence in an `rnd`, then record the resulting decision as an `adr`. An **rfc** puts a concrete proposal up for review. If there is nothing to propose yet, use `rnd`.
+An **rnd** investigates an open question and must conclude with a recommendation. Use it for "should we" and "which way." An **idea** proposes a concept worth exploring, the "we could" case. An **adr** records a decision already made; gather evidence in an `rnd`, then record the resulting decision as an `adr`. An **rfc** records an open choice: the options stand, and the owner has not chosen. Do not record an open choice as a draft `adr`. If the choice waits for a fact that no source holds yet, use `rnd`.
 :::
 
 #### Research
@@ -155,7 +161,7 @@ The seven requirement types `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, and `srs
 - `update_document` writes them as before, and they keep every [precision check](/reference/document-format/#precision-checks) they had.
 - `create_document` still creates them. From CLI v0.16.0 its response carries a `legacy_type` warning that names the type for new content: `spec` for `syrs` and `srs`, `prd` for the other five.
 
-The Archcore plugin no longer generates these types, and its requirements-cascade track is gone. The plugin creates a legacy type only when a request names the type explicitly, through [`/archcore:document`](/guides/commands/#archcoredocument). [Where requirements go now](#choosing-the-right-requirements-track) lists the types that hold this content instead.
+The Archcore plugin no longer generates these types, and its requirements-cascade track is gone. The plugin creates a legacy type only when a request names the type explicitly, through [`/archcore:plan`](/guides/commands/#state-a-present-fact). [Where requirements go now](#choosing-the-right-requirements-track) lists the types that hold this content instead.
 
 The MRD, BRD, and URD capture where requirements come from: the market, the business, and users.
 
@@ -313,6 +319,8 @@ Proposes a significant change for team review.
 | **File extension** | `.rfc.md` |
 | **When to use** | A significant change is being proposed |
 | **Template sections** | Summary, Motivation, Detailed Design, Drawbacks, Alternatives, Security Considerations, Testing Strategy, Rollout Plan, Unresolved Questions, Implementation Plan |
+
+An `rfc` also records a choice the owner has not made yet. The agent does not record such a choice as a draft `adr`. [`/archcore:review`](/guides/commands/#archcorereview) asks for the verdict of each draft `rfc`. When you accept the proposal, the agent records the `adr` that `extends` the `rfc`.
 
 ### Rule
 
@@ -516,7 +524,7 @@ A record of one external material: a report, a page, a dataset, an interview. An
 | | |
 |---|---|
 | **File extension** | `.evidence.md` |
-| **When to use** | Two documents rely on one source, a `contradicts` edge involves it, or a newer material replaces it |
+| **When to use** | A claim rests on one external material, and the claim falls if the material is wrong |
 | **Template sections** | Locator, Extract, Notes |
 
 The Locator section opens with fixed lines: address, access date, publication date when known, publisher when known. The frontmatter stays `title`, `status`, and `tags`. The class of the material travels as a tag: `source:primary`, `source:secondary`, `source:measurement`, `source:interview`, or `source:dataset`.

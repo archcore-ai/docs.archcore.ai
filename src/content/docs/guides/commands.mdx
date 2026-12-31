@@ -3,18 +3,20 @@ title: Archcore commands and examples
 description: Initialize project context, record decisions, plan changes, and review work through your coding agent.
 ---
 
-Use Archcore in your agent to record project knowledge, plan a change, or review work against existing decisions. Describe the outcome in conversation or use one of the four slash commands below.
+Use Archcore in your agent to record project knowledge, plan a change, or review work against existing decisions. Describe the outcome in conversation or use one of the three slash commands below.
 
-Slash commands require the Archcore plugin in a [supported host](/guides/connect-your-agent/#supported-hosts). Other MCP agents can read and write the same documents through natural-language requests. For terminal operations, use the [CLI command reference](/cli/commands/).
+Slash commands require the Archcore plugin in a [supported host](/guides/connect-your-agent/#supported-hosts). In OpenCode the names are `/archcore-init`, `/archcore-plan`, and `/archcore-review`. Other MCP agents can read and write the same documents through natural-language requests. For terminal operations, use the [CLI command reference](/cli/commands/).
 
 ## Choose an action
 
-| You want to | Command | Result |
+| You want to | Use | Result |
 |---|---|---|
 | Create initial context from this repository | `/archcore:init` | A preview of project documents and host wiring |
-| Scope a change before implementation | `/archcore:plan` | A document package based on the request and existing context |
-| Record a decision or describe existing code | `/archcore:document` | A typed document based on the supplied facts |
-| Check changes against project context | `/archcore:review` | Findings about code and recorded documents |
+| Scope a change before implementation, or record a fact you state | `/archcore:plan` | A document package based on the request and existing context |
+| Record a decision, an open choice, or a source as you go | A plain sentence, no command | A typed document that the agent writes itself |
+| Check the branch and close what is open before merge | `/archcore:review` | Findings about code and recorded documents, and a verdict on each open choice |
+
+`/archcore:plan` opens a document, and `/archcore:review` closes what is open. Between the two, you need no command: [say what happened in a plain sentence](#record-as-you-go-without-a-command), and the agent records the document.
 
 <span id="initialize-project-context"></span>
 
@@ -53,7 +55,7 @@ Depth limits the proposed coverage; it is not a target number of documents. Revi
 /archcore:plan add CSV export to the reporting API
 ```
 
-Describe the work in free text. The agent reads the request, open drafts, accepted documents, the branch, and the code, then creates only the documents a later reader needs. A small fix needs no documents. A sequenced migration needs a plan. One capability needs a spec and a plan. Several capabilities need a PRD, one spec per capability, and a plan. A traceability or compliance obligation goes into the PRD section Constraints and Compliance and a spec per capability.
+`/archcore:plan` opens a document. Describe future work in free text: a feature, an investigation, or a comparison of alternatives. The command also takes a [present fact](#state-a-present-fact). The agent reads the request, open drafts, accepted documents, the branch, and the code, then creates only the documents a later reader needs. A small fix needs no documents. A sequenced migration needs a plan. One capability needs a spec and a plan. Several capabilities need a PRD, one spec per capability, and a plan. A traceability or compliance obligation goes into the PRD section Constraints and Compliance and a spec per capability.
 
 | You write | The agent produces |
 |---|---|
@@ -72,52 +74,66 @@ The agent asks at most five questions per run, and only about information it cou
 
 Research and evidence vocabulary requires Archcore CLI 0.8.3 or later. On an older CLI, research falls back to `rnd` and reports the required version.
 
-When a planned capability has a user-facing surface, such as a UI or a conversational skill, or the repository has `features/*.feature` files or a BDD test runner, the package adds a `journey` beside the `prd` and a `scenario` after the capability's `spec`. See [document types](/concepts/document-types/#journey). Scenario and journey support requires Archcore CLI 0.8.4 or later; on an older CLI, the agent skips both and reports the required version.
+When a planned change alters a user path that no `spec` covers yet, the package adds a `journey` before the capability's `spec`. A `journey` needs no `prd`. When a planned capability has a user-facing surface, such as a UI or a conversational skill, or the repository has `features/*.feature` files or a BDD test runner, the package adds a `scenario` after the capability's `spec`. See [document types](/concepts/document-types/#journey). Scenario and journey support requires Archcore CLI 0.8.4 or later; on an older CLI, the agent skips both and reports the required version.
 
 <span id="record-a-decision-or-existing-behavior"></span>
+<span id="archcoredocument"></span>
 
-## /archcore:document
+### State a present fact
 
-Describe the present fact in free text. The agent classifies the request from its wording, the branch changes, and the existing documents, then picks the document type.
+`/archcore:plan` also opens a document for a fact the request states: a decision already made, existing code to describe, or a finished report or one external material you already have. The agent classifies the request from its wording, the branch changes, and the existing documents, then picks the document type.
 
 | You write | What it records | Types it can produce |
 |---|---|---|
-| `we decided …`, `document why we chose X`, `make this our standard` | A decision your project made | `adr`, `rule` |
-| `draft an RFC for …`, `should we switch to Y?` | An open proposal | `rfc` |
-| `document the auth module`, `write a guide for the release process` | Existing code, reference material, or a procedure | `spec`, `doc`, `guide`, `task-type`, `scenario` |
+| `we decided …`, `from now on …`, `make this our standard` | A choice your project settled | `rule`, or `adr` when the request names a rejected alternative |
+| `draft an RFC for …`, `should we switch to Y?` | An open choice | `rfc`, `rnd` |
+| `document the auth module`, `write a guide for the release process` | Existing code, reference material, or a procedure | `spec`, `doc`, `guide`, `scenario` |
 | `file this benchmark report`, `file this vendor PDF as evidence` | A finished report or one external material you already have | `research`, `rnd`, `evidence` |
 
 Use a decision your project actually made:
 
 ```text
-/archcore:document record our decision to use PostgreSQL and the reasons we discussed
+/archcore:plan we decided to use PostgreSQL, not MySQL, for the reasons we discussed
 ```
 
-A settled decision is an `adr`. For an open choice such as `should we switch to Kubernetes?`, the agent asks one question with three exits: record an `adr` now, draft an `rfc` first, or investigate first through [`/archcore:plan`](#archcoreplan). A later `we accepted the proposal` resolves the `rfc` into an `adr`. Review the result before marking it accepted. The agent can offer related rules, guides, or implementation documents when the decision calls for them.
+A settled choice is a `rule`. When the request names a rejected alternative, it is an `adr`. For an open choice such as `should we switch to Kubernetes?`, the agent asks one question with three exits: record the decision now, draft an `rfc` first, or investigate first with an `rnd`. An open choice is never recorded as a draft `adr`. A later `we accepted the proposal` resolves the `rfc` into an `adr`, and [`/archcore:review`](#archcorereview) asks for the same verdict. Review the result before marking it accepted. The agent can offer related rules, guides, or implementation documents when the decision calls for them.
 
 To describe existing code, name the module and the information you need:
 
 ```text
-/archcore:document how src/payments works and its public boundaries
+/archcore:plan how src/payments works and its public boundaries
 ```
 
 Use [document types](/concepts/document-types/) to distinguish a behavioral contract (`spec`) from a reference description (`doc`). Record current behavior from source; do not turn an undocumented assumption into an accepted contract. When the repository has `features/*.feature` files, the agent reads them as evidence for specs and scenarios.
 
-To skip the type question, put the type name first. Any type works here, including `rule`, `journey`, `prd`, `idea`, and `cpat`:
+A document type named in the request gives exactly that type. Put the type name first. Any type works here, including `rule`, `journey`, `prd`, and `idea`:
 
 ```text
-/archcore:document scenario for checkout
+/archcore:plan scenario for checkout
 ```
 
 To file a ready report or one external material:
 
 ```text
-/archcore:document file https://example.com/report as evidence
+/archcore:plan file https://example.com/report as evidence
 ```
 
 The URL above is a placeholder: replace it with the material you want to record. A report that ends in a recommendation becomes an `rnd`; a report that covers a scope becomes a `research`; one material becomes an `evidence`. A leading `research` requests the type `research`.
 
-The agent asks at most five questions per run. Without arguments, it resumes an open draft, offers a short menu of facts the branch changes suggest, or asks what to record. Planning future work and intended user journeys belong to [`/archcore:plan`](#archcoreplan).
+Plugin [VERSION REQUIRED] removed the `/archcore:document` command. Write `/archcore:plan <subject>` instead, or say the same sentence with no command.
+
+## Record as you go, without a command
+
+Between `/archcore:plan` and `/archcore:review` you need no command. Say what happened in a plain sentence. The agent writes the document with [`create_document`](/reference/mcp-tools/#create_document), and the situation selects the document type.
+
+| What happened | You say | The agent records |
+|---|---|---|
+| You settled a choice or a constraint | `We decided to use X.` | A `rule`, or an `adr` when you name a rejected alternative |
+| A choice is open: the options stand and the owner has not chosen | `We have not chosen between A and B yet.` | An `rfc` |
+| A choice waits for a fact that no source holds yet | `We cannot choose until we know how A behaves under load.` | An `rnd` that ends in a recommendation |
+| A claim rests on one external material | `This limit comes from that vendor page.` | An `evidence`, when the claim would fall if the material is wrong |
+
+The agent records an open choice, a waiting question, an external material, and a user path that no `spec` covers yet as a `draft`. This works in every connected agent, with or without the plugin, because the `create_document` tool description carries the type rules. [Document types](/concepts/document-types/#choosing-the-right-type) lists the situation for every type.
 
 <span id="review-changes-and-context"></span>
 
@@ -131,7 +147,13 @@ The agent asks at most five questions per run. Without arguments, it resumes an 
 /archcore:review capture this repeated change as a pattern
 ```
 
-On a branch with changes, the plain command checks the work against recorded context in both directions: whether the changed code still matches the documents that claim it, and whether the changed documents still match the code. Each conflict gets one verdict: `spec-wrong`, `code-wrong`, or `ok`. A matching `plan` is checked for completion. On the default branch, the scope is the work not pushed to the upstream plus the uncommitted changes. Without any change to review, the command asks for a path, topic, or ref; it has no project-health dashboard.
+`/archcore:review` closes what is open. On a branch with changes, the plain command checks the work against recorded context in both directions: whether the changed code still matches the documents that claim it, and whether the changed documents still match the code. Each conflict gets one verdict: `spec-wrong`, `code-wrong`, or `ok`. A matching `plan` is checked for completion. On the default branch, the scope is the work not pushed to the upstream plus the uncommitted changes. Without any change to review, the command asks for a path, topic, or ref; it has no project-health dashboard.
+
+A branch review also closes open documents:
+
+- For each draft `rfc` and each draft `rnd` that has a recommendation, the command asks for your verdict. You can also keep either one open.
+- The command closes a finished `plan`, and offers a draft for acceptance when its claims match the code.
+- For user-facing behavior that now runs under a `spec` and has no `scenario` yet, the command proposes the `scenario` and writes it after you confirm.
 
 The wording of the request selects a different run:
 
@@ -144,6 +166,10 @@ The wording of the request selects a different run:
 
 Name a path, tag, topic, or ref to narrow the review. When the scope includes scenarios, closeout reports whether each example was run, confirmed, or unconfirmed, and lists spec clauses that have no example. Document acceptance and permanent removal remain explicit decisions. Review is the only command that removes a document: a completed `plan` at closeout, or a long-stale draft, each after your confirmation.
 
+<span id="delegation"></span>
+
+The command runs every check itself, the coverage check of a full audit included. The Archcore plugin ships no subagent.
+
 ## Import existing instructions
 
 Start with one decision, rule, or procedure that the agent will need soon. Ask:
@@ -153,10 +179,6 @@ Start with one decision, rule, or procedure that the agent will need soon. Ask:
 Review the new document and check retrieval in a fresh session. Then remove duplicated project knowledge from the source instruction file, keeping agent-specific settings and the Archcore managed block.
 
 `/archcore:init` can also import existing `CLAUDE.md`, `AGENTS.md`, and `.cursorrules` content as part of its preview. Review the import before approving it. [Project context](/concepts/project-context/) explains file organization and relations.
-
-## Delegation
-
-Some commands delegate multi-document work to `archcore-assistant` or read-only auditing to `archcore-auditor`. You normally request the outcome through the commands above; the skill chooses its helper. The host controls tool permissions.
 
 ## Next steps
 

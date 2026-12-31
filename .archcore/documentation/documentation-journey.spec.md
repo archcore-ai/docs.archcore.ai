@@ -22,7 +22,7 @@ The following route table defines the implemented primary sidebar in order.
 | Start | Install Archcore | /start/install/ | Platform installation and selected-host setup |
 | Start | Quick start | /start/quick-start/ | One task loop with context reuse in a new session |
 | Start | What to expect | /start/what-to-expect/ | Expected agent behavior, mechanisms, requested actions, limitations |
-| Use Archcore | Commands and examples | /guides/commands/ | Four user commands and worked prompts |
+| Use Archcore | Commands and examples | /guides/commands/ | Three user commands, recording without a command, and worked prompts |
 | Use Archcore | Connect your agent | /guides/connect-your-agent/ | MCP, lifecycle hooks, instruction hints, host setup |
 | Use Archcore | Integrations | /guides/integrations/ | Brief integration summaries with links to upstream recipes |
 | Use Archcore | Troubleshooting | /guides/troubleshooting/ | Recovery by observable symptom |
@@ -74,7 +74,7 @@ The external integration catalog remains https://archcore.ai/integrations/.
 34. Each former changelog entry URL MUST redirect to the release tag of its CLI or plugin version.
 
 35. The quick start MUST show context reading, planning, implementation, knowledge capture, review, and the next task.
-36. The command page MUST order skills as init, plan, document, review.
+36. The command page MUST order skills as init, plan, review.
 37. The command page MUST give each skill its own heading.
 38. The command page MUST keep expert paths inside plan without a separate heading.
 39. The integration guide MUST summarize Superpowers, OpenSpec, Spec Kit, and Serena with links to their upstream recipes.
