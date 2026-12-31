@@ -38,7 +38,7 @@ export const migrationTargets = {
   '/plugin/supported-hosts/': '/guides/connect-your-agent/#supported-hosts',
   '/plugin/how-it-works/': '/start/what-to-expect/',
   '/plugin/skills/': '/guides/commands/',
-  '/plugin/agents/': '/guides/commands/#delegation',
+  '/plugin/agents/': '/guides/commands/#archcorereview',
   '/plugin/troubleshooting/': '/guides/troubleshooting/',
   '/cli/overview/': '/',
   '/cli/install/': '/start/install/',

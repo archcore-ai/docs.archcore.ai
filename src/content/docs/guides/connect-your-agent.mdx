@@ -121,7 +121,7 @@ opencode plugin -g @archcore/opencode-plugin    # OpenCode 1.x
 
 All these ways add the package to `~/.config/opencode/opencode.json`. OpenCode 2.x writes it under the `plugins` key, and OpenCode 1.x under `plugin`. OpenCode 2.x reads both keys, so you do not need to rename an older entry. Restart OpenCode after the install.
 
-To check the install, type `/archcore-` in a project that has `.archcore/`. The list shows `/archcore-init`, `/archcore-plan`, `/archcore-document`, and `/archcore-review`. The commands carry the `archcore-` prefix because OpenCode has its own `/init` and `/review`. The subagents are `@archcore-assistant` and `@archcore-auditor`.
+To check the install, type `/archcore-` in a project that has `.archcore/`. The list shows `/archcore-init`, `/archcore-plan`, and `/archcore-review`. The commands carry the `archcore-` prefix because OpenCode has its own `/init` and `/review`. The plugin registers no subagent.
 
 The plugin registers the `archcore` MCP server as `archcore mcp`, but only when the config has no `mcp.archcore` entry. If an existing `mcp.archcore` entry points at another command, the plugin keeps it, and document tools go to that command. Remove the old entry, or run `archcore init --agent opencode` in the project to write the standard one.
 

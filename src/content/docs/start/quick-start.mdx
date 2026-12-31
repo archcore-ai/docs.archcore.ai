@@ -46,13 +46,13 @@ Your agent performs the coding work with its normal tools. Archcore supplies the
 
 ## 3. Keep the new knowledge
 
-When the work settles a decision worth reusing, record it:
+When the work settles a decision worth reusing, say it in a plain sentence. This step needs no command:
 
 ```text
-/archcore:document record the export-format decision and the reasons we agreed
+We decided to export CSV, not XLSX, for the reasons we agreed.
 ```
 
-Review the resulting draft in `.archcore/`. Ask for corrections, then explicitly accept it when its content is right. Update an existing record rather than creating a competing copy. If the task produced no new durable knowledge, skip this step.
+The agent records the decision and picks the document type. An open choice works the same way: say `We have not chosen between A and B yet`, and the agent records it as a draft. Review the resulting document in `.archcore/`. Ask for corrections, then explicitly accept it when its content is right. Update an existing record rather than creating a competing copy. If the task produced no new durable knowledge, skip this step.
 
 ## 4. Review and close the task
 
@@ -60,7 +60,7 @@ Review the resulting draft in `.archcore/`. Ask for corrections, then explicitly
 /archcore:review review the export changes against the agreed context
 ```
 
-The agent checks the scoped work against project documents and reports findings. Resolve relevant issues, reconcile the plan with the work actually completed, and include code and context changes in your normal Git review.
+The agent checks the scoped work against project documents and reports findings. It also asks for your verdict on each choice that is still open. Resolve relevant issues, reconcile the plan with the work actually completed, and include code and context changes in your normal Git review.
 
 <span id="4-retrieve-it-in-a-new-session"></span>
 
