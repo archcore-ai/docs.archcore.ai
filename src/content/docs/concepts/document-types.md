@@ -38,7 +38,7 @@ The agent writes four types only when you or a command asks for them:
 
 A document type named in the request gives exactly that type. The `create_document` tool description carries these rules, so they apply in every connected agent, with or without the Archcore plugin.
 
-From CLI [VERSION REQUIRED], the agent writes `rfc`, `rnd`, `evidence`, `journey`, `scenario`, and `prd` when the situation calls for them. Earlier versions wrote these six types only on request.
+From CLI [VERSION REQUIRED], the agent writes `rnd`, `evidence`, `journey`, `scenario`, and `prd` when the situation calls for them. Earlier versions wrote these five types only when you or a command asked for them.
 
 The tables leave out the seven [legacy requirement types](#legacy-requirement-types) (`mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`). They stay valid, but the Archcore plugin no longer generates them.
 
