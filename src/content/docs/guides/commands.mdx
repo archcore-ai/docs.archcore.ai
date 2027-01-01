@@ -13,10 +13,7 @@ Slash commands require the Archcore plugin in a [supported host](/guides/connect
 |---|---|---|
 | Create initial context from this repository | `/archcore:init` | A preview of project documents and host wiring |
 | Scope a change before implementation, or record a fact you state | `/archcore:plan` | A document package based on the request and existing context |
-| Record a decision, an open choice, or a source as you go | A plain sentence, no command | A typed document that the agent writes itself |
 | Check the branch and close what is open before merge | `/archcore:review` | Findings about code and recorded documents, and a verdict on each open choice |
-
-`/archcore:plan` opens a document, and `/archcore:review` closes what is open. Between the two, you need no command: [say what happened in a plain sentence](#record-as-you-go-without-a-command), and the agent records the document.
 
 <span id="initialize-project-context"></span>
 
@@ -78,6 +75,7 @@ When a planned change alters a user path that no `spec` covers yet, the package 
 
 <span id="record-a-decision-or-existing-behavior"></span>
 <span id="archcoredocument"></span>
+<span id="record-as-you-go-without-a-command"></span>
 
 ### State a present fact
 
@@ -120,20 +118,7 @@ To file a ready report or one external material:
 
 The URL above is a placeholder: replace it with the material you want to record. A report that ends in a recommendation becomes an `rnd`; a report that covers a scope becomes a `research`; one material becomes an `evidence`. A leading `research` requests the type `research`.
 
-Plugin v0.20.0 removed the `/archcore:document` command. Write `/archcore:plan <subject>` instead, or say the same sentence with no command.
-
-## Record as you go, without a command
-
-Say what happened in a plain sentence. The agent writes the document with [`create_document`](/reference/mcp-tools/#create_document), and the situation selects the document type.
-
-| What happened | You say | The agent records |
-|---|---|---|
-| You settled a choice or a constraint | `We decided to use X.` | A `rule`, or an `adr` when you name a rejected alternative |
-| A choice is open: the options stand and the owner has not chosen | `We have not chosen between A and B yet.` | An `rfc` |
-| A choice waits for a fact that no source holds yet | `We cannot choose until we know how A behaves under load.` | An `rnd` that ends in a recommendation |
-| A claim rests on one external material | `This limit comes from that vendor page.` | An `evidence`, when the claim would fall if the material is wrong |
-
-The agent records an open choice, a waiting question, an external material, and a user path that no `spec` covers yet as a `draft`. This works in every connected agent, with or without the plugin, because the `create_document` tool description carries the type rules. [Document types](/concepts/document-types/#choosing-the-right-type) lists the situation for every type.
+Plugin v0.20.0 removed the `/archcore:document` command. Write `/archcore:plan <subject>` instead.
 
 <span id="review-changes-and-context"></span>
 
@@ -182,6 +167,6 @@ Review the new document and check retrieval in a fresh session. Then remove dupl
 
 ## Next steps
 
-- [Quick start](/start/quick-start/) demonstrates the plan, implement, record, and review loop.
+- [Quick start](/start/quick-start/) shows how to plan, implement, and review a CSV export feature.
 - [What to expect](/start/what-to-expect/) explains automatic behavior and its limits.
 - [Document types](/concepts/document-types/) provides the full type-selection reference.

@@ -9,7 +9,7 @@ The template sections listed below are what the CLI writes into a new document. 
 
 ## Choosing the right type
 
-The situation selects the document type. The agent picks the type from what happened, on every write path: inside [`/archcore:plan`](/guides/commands/#archcoreplan) and [`/archcore:review`](/guides/commands/#archcorereview), and when you [say a plain sentence with no command](/guides/commands/#record-as-you-go-without-a-command). You do not need to name a type.
+When you use [`/archcore:plan`](/guides/commands/#archcoreplan) or [`/archcore:review`](/guides/commands/#archcorereview), the agent chooses the document type based on the task. You can leave the type out of your request.
 
 | Situation | Type |
 |---|---|
